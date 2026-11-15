@@ -1,0 +1,33 @@
+package aralinks;
+
+import aralinks.model.enums.ClassStatus;
+import aralinks.users.Learner;
+import aralinks.users.Tutor;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class DemoStoreTest {
+    @Test
+    void learnerTutorAndAdminShareClassState() {
+        DemoStore store = new DemoStore();
+        Learner learner = (Learner) store.account("24-22222");
+        Tutor tutor = (Tutor) store.account("22-04567");
+        DemoStore.Listing listing = store.listings.stream()
+                .filter(item -> item.tutor() == tutor).findFirst().orElseThrow();
+
+        DemoStore.JoinRequest request = store.requestJoin(learner, listing, "Help with calculus");
+        assertEquals(DemoStore.JoinStatus.PENDING, request.status);
+        assertFalse(listing.model().getParticipants().contains(learner));
+
+        store.accept(request);
+        assertEquals(DemoStore.JoinStatus.ACCEPTED, request.status);
+        assertTrue(listing.model().getParticipants().contains(learner));
+        assertTrue(store.admin.viewRecords(store.users,
+                store.listings.stream().map(DemoStore.Listing::model).toList()).contains("open classes"));
+
+        store.admin.removeListing(listing.model());
+        assertEquals(ClassStatus.CANCELLED, listing.model().getStatus());
+        assertThrows(IllegalStateException.class, () -> store.requestJoin(learner, listing, ""));
+    }
+}

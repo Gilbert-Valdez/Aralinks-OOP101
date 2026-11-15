@@ -32,7 +32,13 @@ public class App extends Application {
         Button login = new Button("LOG IN");
         login.getStyleClass().add("btn-primary");
         login.setOnAction(e -> {
+            if (login.getText().equals("OPEN DEMO")) {
+                try { new TutoringDemo().start(stage); }
+                catch (Exception ex) { throw new IllegalStateException(ex); }
+                return;
+            }
             title.setText("It works! 🎉");
+            login.setText("OPEN DEMO");
             sparty.setImage(new Image(App.class.getResourceAsStream("/mascot/sparty-cheering.png")));
         });
 
@@ -41,11 +47,21 @@ public class App extends Application {
 
         // 3. Put it in a window, attach the stylesheet, set the icon
         Scene scene = new Scene(root, 900, 620);
+        StudyWorkspace workspace = new StudyWorkspace();
+        Button browse = new Button("Browse classes", StudyWorkspace.icon("M3 4 H10 L12 6 L14 4 H21 V17 H14 L12 19 L10 17 H3 Z"));
+        browse.setOnAction(event -> workspace.show(stage, scene));
+        root.getChildren().add(browse);
+        TutorDashboard dashboard = new TutorDashboard(stage, scene);
+        Button tutorHome = new Button("Tutor dashboard", StudyWorkspace.icon("M2 2 H9 V9 H2 Z M13 2 H20 V9 H13 Z M2 13 H9 V20 H2 Z M13 13 H20 V20 H13 Z"));
+        tutorHome.setOnAction(event -> dashboard.open());
+        root.getChildren().add(tutorHome);
         scene.getStylesheets().add(App.class.getResource("/aralinks.css").toExternalForm());
         stage.getIcons().add(new Image(App.class.getResourceAsStream("/logo/aralinks-app-icon.png")));
         stage.setTitle("AraLinks");
         stage.setScene(scene);
+        stage.setOpacity(0);
         stage.show();
+        new WelcomeGateway(stage, scene, workspace, dashboard).show();
     }
 
     /** Loads a picture from src/main/resources and scales it to the given width. */

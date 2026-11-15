@@ -1,0 +1,198 @@
+package aralinks;
+
+import aralinks.users.*;
+import aralinks.model.enums.ClassStatus;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Scene;
+import javafx.scene.control.*;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.*;
+import javafx.stage.Stage;
+
+final class AdminDashboard {
+    private final Stage stage;
+    private final Scene welcome;
+    private final DemoStore store;
+    private final Administrator admin;
+    private final BorderPane shell = new BorderPane();
+    private Scene scene;
+
+    AdminDashboard(Stage stage, Scene welcome, DemoStore store, Administrator admin) {
+        this.stage = stage;
+        this.welcome = welcome;
+        this.store = store;
+        this.admin = admin;
+    }
+
+    void open() {
+        VBox nav = new VBox(8);
+        nav.getStyleClass().add("admin-sidebar");
+        ImageView logo = new ImageView(getClass().getResource("/logo/aralinks-logo.png").toExternalForm());
+        logo.setFitWidth(150);
+        logo.setPreserveRatio(true);
+        nav.getChildren().addAll(logo, navButton("Users", "users", this::showUsers),
+                navButton("Listings", "listings", this::showListings),
+                navButton("Records", "records", this::showRecords));
+        Region spacer = new Region();
+        VBox.setVgrow(spacer, Priority.ALWAYS);
+        Button reset = navButton("Reset demo", "reset", () -> {
+            Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION, "Reset all demo accounts and classes?");
+            if (confirmation.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK) {
+                store.reset();
+                stage.setScene(welcome);
+            }
+        });
+        Button logout = navButton("Log out", "logout", () -> stage.setScene(welcome));
+        reset.getStyleClass().add("footer-action");
+        logout.getStyleClass().add("footer-action");
+        Label initials = new Label("AO");
+        initials.getStyleClass().add("account-avatar");
+        VBox account = new VBox(2, new Label(admin.getName()), new Label("ADMINISTRATOR"));
+        account.getStyleClass().add("account-details");
+        HBox identity = new HBox(12, initials, account);
+        identity.setAlignment(Pos.CENTER_LEFT);
+        identity.getStyleClass().add("account-row");
+        nav.getChildren().addAll(spacer, reset, logout, new Separator(), identity);
+        shell.setLeft(nav);
+        Button menu = button("Menu", () -> shell.setLeft(shell.getLeft() == null ? nav : null));
+        HBox mobileHeader = new HBox(menu);
+        mobileHeader.setPadding(new Insets(10, 16, 10, 16));
+        shell.widthProperty().addListener((observable, oldWidth, width) -> {
+            if (width.doubleValue() < 850) {
+                shell.setTop(mobileHeader);
+                shell.setLeft(null);
+            } else {
+                shell.setTop(null);
+                shell.setLeft(nav);
+            }
+        });
+        scene = new Scene(shell, 1200, 760);
+        scene.getStylesheets().add(getClass().getResource("/admin-dashboard.css").toExternalForm());
+        stage.setScene(scene);
+        stage.setMaximized(true);
+        showUsers();
+    }
+
+    private Button button(String title, Runnable action) {
+        Button button = new Button(title);
+        button.setMaxWidth(Double.MAX_VALUE);
+        button.setOnAction(event -> action.run());
+        return button;
+    }
+
+    private Button navButton(String title, String iconName, Runnable action) {
+        Button button = button(title, action);
+        StackPane slot = new StackPane(SpartyIcons.load(iconName));
+        slot.setMinSize(28, 28);
+        slot.setPrefSize(28, 28);
+        button.setGraphic(slot);
+        button.setGraphicTextGap(12);
+        button.getStyleClass().add("nav-item");
+        return button;
+    }
+
+    private VBox page(String title, String subtitle) {
+        Label heading = new Label(title);
+        heading.getStyleClass().add("admin-heading");
+        VBox content = new VBox(16, heading, new Label(subtitle));
+        content.getStyleClass().add("admin-content");
+        ScrollPane scroll = new ScrollPane(content);
+        scroll.setFitToWidth(true);
+        shell.setCenter(scroll);
+        return content;
+    }
+
+    private void showUsers() {
+        VBox content = page("Users", "Manage demo accounts and access.");
+        VBox table = new VBox(0);
+        table.getStyleClass().add("admin-table");
+        for (User user : store.users) {
+            Label name = new Label(user.getName());
+            name.setMinWidth(200);
+            Label code = new Label(user.getSrCode());
+            code.setMinWidth(110);
+            Label role = new Label(user.getRole());
+            role.setMinWidth(105);
+            Label status = new Label(user.isActive() ? "ACTIVE" : "INACTIVE");
+            status.getStyleClass().add(user.isActive() ? "status-active" : "status-inactive");
+            Region spacer = new Region();
+            HBox.setHgrow(spacer, Priority.ALWAYS);
+            HBox row = new HBox(12, name, code, role, status, spacer);
+            row.setAlignment(Pos.CENTER_LEFT);
+            row.getStyleClass().add("admin-row");
+            if (user != admin) {
+                Button toggle = button(user.isActive() ? "Deactivate" : "Activate", () -> {
+                    admin.manageUser(user, !user.isActive());
+                    showUsers();
+                });
+                row.getChildren().add(toggle);
+            }
+            table.getChildren().add(row);
+        }
+        content.getChildren().add(table);
+    }
+
+    private void showListings() {
+        VBox content = page("Listings", "Review classes and remove inappropriate listings.");
+        VBox table = new VBox(0);
+        table.getStyleClass().add("admin-table");
+        for (DemoStore.Listing listing : store.listings) {
+            Label title = new Label(listing.title());
+            title.setMinWidth(245);
+            Label tutor = new Label(listing.tutor().getName());
+            tutor.setMinWidth(150);
+            Label seats = new Label(listing.model().getParticipants().size()
+                    + "/" + listing.model().getMaxCapacity());
+            seats.setMinWidth(55);
+            Label status = new Label(listing.model().getStatus().name());
+            status.setMinWidth(100);
+            Region spacer = new Region();
+            HBox.setHgrow(spacer, Priority.ALWAYS);
+            HBox row = new HBox(12, title, tutor, seats, status, spacer);
+            row.setAlignment(Pos.CENTER_LEFT);
+            row.getStyleClass().add("admin-row");
+            if (listing.model().getStatus() != ClassStatus.CANCELLED) {
+                Button remove = button("Remove", () -> {
+                    Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
+                            "Remove " + listing.title() + " from Browse classes?");
+                    if (confirm.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK) {
+                        admin.removeListing(listing.model());
+                        showListings();
+                    }
+                });
+                row.getChildren().add(remove);
+            }
+            table.getChildren().add(row);
+        }
+        content.getChildren().add(table);
+    }
+
+    private void showRecords() {
+        VBox content = page("Records", "Current numbers for this app session.");
+        int tutors = (int) store.users.stream().filter(user -> user instanceof Tutor).count();
+        int learners = (int) store.users.stream().filter(user -> user instanceof Learner).count();
+        long open = store.listings.stream().filter(listing ->
+                listing.model().getStatus() == ClassStatus.OPEN).count();
+        long complete = store.listings.stream().filter(listing ->
+                listing.model().getStatus() == ClassStatus.COMPLETED).count();
+        FlowPane metrics = new FlowPane(14, 14);
+        metrics.getChildren().addAll(metric("Users", store.users.size()),
+                metric("Tutors", tutors), metric("Learners", learners),
+                metric("Open classes", open), metric("Completed", complete),
+                metric("Pending requests", store.joinRequests.stream().filter(request ->
+                        request.status == DemoStore.JoinStatus.PENDING).count()
+                        + store.privateRequests.stream().filter(aralinks.model.Request::isPending).count()),
+                metric("Reviews", store.reviews.size()));
+        content.getChildren().add(metrics);
+    }
+
+    private VBox metric(String label, long value) {
+        Label number = new Label(Long.toString(value));
+        number.getStyleClass().add("metric-number");
+        VBox metric = new VBox(8, number, new Label(label));
+        metric.getStyleClass().add("metric-card");
+        return metric;
+    }
+}
+

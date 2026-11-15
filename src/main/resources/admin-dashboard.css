@@ -1,0 +1,18 @@
+.root { -fx-font-family: "Nunito"; -fx-font-size: 14px; -fx-background-color: white; }
+.admin-sidebar { -fx-pref-width: 235; -fx-padding: 22 18; -fx-background-color: #fffafa; }
+.admin-sidebar .button { -fx-alignment: center-left; -fx-background-color: #f5f3f3; -fx-padding: 10 14; -fx-background-radius: 11; -fx-min-height: 50; -fx-font-size: 15px; }
+.admin-sidebar .button:hover { -fx-background-color: #ffe3e7; }
+.admin-sidebar .footer-action { -fx-background-color: transparent; -fx-min-height: 44; }
+.account-row { -fx-padding: 12 4 2 4; }
+.account-avatar { -fx-background-color: #45404a; -fx-background-radius: 50; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 10; -fx-min-width: 40; -fx-alignment: center; }
+.account-details .label:first-child { -fx-font-size: 13px; -fx-font-weight: bold; }
+.account-details .label:last-child { -fx-font-size: 11px; -fx-text-fill: #8f8588; }
+.admin-content { -fx-padding: 32; -fx-background-color: white; }
+.admin-heading { -fx-font-size: 28px; -fx-font-weight: bold; }
+.admin-table { -fx-background-color: white; -fx-border-color: #e6dfe1; -fx-border-radius: 14; -fx-padding: 10; }
+.admin-row { -fx-padding: 12; -fx-border-color: transparent transparent #eee9ea transparent; }
+.admin-row .button { -fx-background-color: #fff2f3; -fx-text-fill: #ba2d43; -fx-padding: 7 11; }
+.status-active { -fx-text-fill: #428d16; }
+.status-inactive { -fx-text-fill: #9c666d; }
+.metric-card { -fx-pref-width: 170; -fx-padding: 18; -fx-border-color: #e7e0e2; -fx-border-radius: 14; }
+.metric-number { -fx-font-size: 25px; -fx-font-weight: bold; -fx-text-fill: #e43c51; }

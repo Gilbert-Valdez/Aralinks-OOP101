@@ -1,0 +1,28 @@
+.demo-dashboard {
+    -fx-background-color: linear-gradient(to bottom right, #fff3f3, #faf8f6 55%, #fffafa);
+    -fx-font-family: "Nunito";
+    -fx-font-size: 14px;
+}
+.demo-dashboard .label { -fx-text-fill: #342731; }
+.demo-dashboard .tutor-card, .demo-dashboard .text-area {
+    -fx-background-color: white;
+    -fx-border-color: #e6dadd;
+    -fx-border-radius: 14;
+    -fx-background-radius: 14;
+    -fx-padding: 14 20;
+}
+.demo-dashboard .tutor-card { -fx-max-width: infinity; -fx-font-size: 16px; }
+.demo-dashboard .button {
+    -fx-background-color: white;
+    -fx-background-radius: 9;
+    -fx-border-color: #d9cbd0;
+    -fx-border-radius: 9;
+    -fx-padding: 9 13;
+    -fx-cursor: hand;
+}
+.demo-dashboard .button:hover { -fx-background-color: #ffe6e8; }
+.demo-dashboard .request-action { -fx-background-color: #ae293e; -fx-text-fill: white; }
+.demo-dashboard .request-action:hover { -fx-background-color: #922036; }
+.demo-dashboard .button:focused { -fx-border-color: #8d3345; }
+.demo-dashboard .session-status { -fx-background-color: #fae1e4; -fx-background-radius: 18; -fx-padding: 6 14; -fx-text-fill: #782c3b; }
+.demo-dashboard .text-area .content { -fx-background-color: white; }
