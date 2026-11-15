@@ -24,7 +24,7 @@ public abstract class User {
     public boolean login(String password) { return active && this.password.equals(password); }
 
     public void updateProfile(String name, String email, String university) {
-        throw new UnsupportedOperationException("TODO: User.updateProfile");
+        if (name == null || name.isBlank() || email == null || email.isBlank() || university == null || university.isBlank()) throw new IllegalArgumentException("Name, email, and university are required");         this.name = name; this.email = email; this.university = university;
     }
 
     public abstract String getRole();
@@ -38,3 +38,4 @@ public abstract class User {
     public boolean isActive()     { return active; }
     void setActive(boolean active) { this.active = active; }
 }
+

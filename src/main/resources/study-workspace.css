@@ -1,0 +1,23 @@
+.study-workspace {
+    -fx-background-color: #f8f6f4;
+    -fx-font-family: "Nunito";
+    -fx-font-size: 16px;
+    -fx-padding: 36;
+}
+.study-workspace .label { -fx-text-fill: #342e32; }
+.study-workspace .page-title { -fx-font-size: 36px; -fx-font-weight: bold; }
+.study-workspace .course-title { -fx-font-size: 24px; -fx-font-weight: bold; -fx-wrap-text: true; }
+.course-card { -fx-padding: 28; -fx-background-color: white; -fx-background-radius: 18; }
+.study-workspace .button { -fx-background-radius: 10; -fx-padding: 9 16; -fx-cursor: hand; }
+.study-workspace .primary-action { -fx-background-color: #a52a3e; -fx-text-fill: white; }
+.study-workspace .primary-action:hover { -fx-background-color: #822033; }
+.study-workspace .button:focused { -fx-border-color: #553453; -fx-border-radius: 10; }
+.study-workspace > .viewport { -fx-background-color: #f8f6f4; }
+.study-workspace .catalog-search { -fx-background-color: white; -fx-border-color: #eadfe0; -fx-border-radius: 12; -fx-background-radius: 12; -fx-padding: 12; }
+.study-workspace .course-card, .study-workspace .expert-card { -fx-padding: 22; -fx-spacing: 13; -fx-background-color: white; -fx-background-radius: 18; -fx-border-color: #eadfe0; -fx-border-radius: 18; -fx-pref-width: 450; }
+.study-workspace .course-art { -fx-background-color: linear-gradient(to right,#a5293e,#e54b57); -fx-background-radius: 13; -fx-padding: 18; -fx-alignment: center-left; }
+.study-workspace .course-art .label { -fx-text-fill: white; -fx-font-size: 20px; -fx-font-weight: bold; }
+.study-workspace .eyebrow { -fx-text-fill: #b53849; -fx-font-weight: bold; -fx-font-size: 12px; }
+.study-workspace .price { -fx-text-fill: #a52a3e; -fx-font-weight: bold; -fx-font-size: 18px; }
+.study-workspace .toggle-button:selected { -fx-background-color: #a52a3e; -fx-text-fill: white; }
+.study-workspace .expert-card .button { -fx-background-color: #fff0f1; -fx-text-fill: #a52a3e; }
