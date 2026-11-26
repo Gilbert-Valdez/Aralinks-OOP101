@@ -22,7 +22,7 @@ public class Tutor extends User {
  }
  public void declineRequest(Request r)throws InvalidRequestStateException{if(r==null||r.getTutor()!=this)throw new InvalidRequestStateException("Request belongs to another tutor");r.decline();}
  public void completeSession(TutoringSession s){if(s==null||s.getTutor()!=this)throw new IllegalArgumentException("Session belongs to another tutor");s.markCompleted();}
- public double computeAverageRating(List<Review> all){averageRating=all.stream().filter(r->r.getSession().getTutor()==this).mapToInt(Review::getRating).average().orElse(0);return averageRating;}
+ public double computeAverageRating(List<Review> all){averageRating=all.stream().filter(r->r.getTutor()==this).mapToInt(Review::getRating).average().orElse(0);return averageRating;}
  public List<Course> getCourses(){return Collections.unmodifiableList(courses);} public List<Availability> getAvailableSchedules(){return Collections.unmodifiableList(availableSchedules);}
  public double getHourlyRate(){return hourlyRate;} public String getBio(){return bio;} public double getAverageRating(){return averageRating;}
 }

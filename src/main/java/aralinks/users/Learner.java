@@ -8,7 +8,9 @@ import aralinks.exception.UnavailableScheduleException;
 import aralinks.model.Course;
 import aralinks.model.Request;
 import aralinks.model.Review;
+import aralinks.model.TutoringClass;
 import aralinks.model.TutoringSession;
+import aralinks.model.enums.ClassStatus;
 import aralinks.model.enums.SessionStatus;
 
 import java.time.DayOfWeek;
@@ -80,6 +82,15 @@ public class Learner extends User {
             throw new IllegalStateException("You can only rate completed sessions you joined.");
         }
         return new Review(reviewId, session, this, rating, comment);
+    }
+
+    public Review rateClass(String reviewId, TutoringClass tutoringClass, int rating, String comment)
+            throws InvalidRatingException {
+        if (tutoringClass == null || tutoringClass.getStatus() != ClassStatus.COMPLETED
+                || !tutoringClass.getParticipants().contains(this)) {
+            throw new IllegalStateException("You can only rate completed classes you joined.");
+        }
+        return new Review(reviewId, tutoringClass, this, rating, comment);
     }
 
     /** Called by TutoringSession.addLearner(). Public because TutoringSession is in another package. */

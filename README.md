@@ -30,3 +30,5 @@ After Sparty's intro, select a demo account on the login form. The password for 
 
 To try the shared flow, sign in as Cara, request to join a class, log out, then sign in as its tutor to accept or decline the request. The administrator can review users, listings, and records. This is a local simulation: no real payments, messaging, or online accounts are connected.
 
+To rate a tutor, have the tutor mark your joined class complete or complete a private session, then open the learner account's **Sessions** page to submit a star rating and optional comment. Ratings are limited to one review per completed class or session and reset when the demo is reset.
+
