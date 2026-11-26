@@ -17,4 +17,20 @@ class TutoringFlowTest {
   assertEquals(5,tutor.computeAverageRating(List.of(review)));
   assertEquals(SessionStatus.COMPLETED,session.getStatus());
  }
+
+ @Test void joinedLearnerCanRateCompletedClass() throws Exception {
+  Course course=new Course("CS102","Java Basics","CS","Group");
+  Tutor tutor=new Tutor("T","1","Tutor","t@example.com","pw","University",250,"Java");
+  Learner learner=new Learner("L","2","Learner","l@example.com","pw","University",2,"CS");
+  TutoringClass tutoringClass=new TutoringClass("C",tutor,course,5,150);
+  tutoringClass.addLearner(learner);
+  assertThrows(IllegalStateException.class,()->learner.rateClass("V1",tutoringClass,4,"Good"));
+  tutoringClass.startClass();
+  tutoringClass.endClass();
+
+  Review review=learner.rateClass("V2",tutoringClass,4,"Good");
+  assertSame(tutoringClass,review.getTutoringClass());
+  assertSame(tutor,review.getTutor());
+  assertEquals(4,tutor.computeAverageRating(List.of(review)));
+ }
 }

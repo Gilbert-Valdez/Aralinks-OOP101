@@ -166,9 +166,11 @@ final class TutorDashboard {
                 : (int) store.listings.stream().filter(item -> item.tutor() == tutor
                 && item.model().getStatus() == aralinks.model.enums.ClassStatus.COMPLETED).count();
         int reviewCount = store == null ? 0 : (int) store.reviews.stream()
-                .filter(review -> review.getSession().getTutor() == tutor).count();
+                .filter(review -> review.getTutor() == tutor).count();
+        double averageRating = reviewCount == 0 ? 0 : tutor.computeAverageRating(store.reviews);
+        String rating = reviewCount == 0 ? "—" : String.format("%.1f", averageRating);
         int xp=520+completed*10;
-        Label stats = new Label("🔥 12    ⚡ " + xp + "    ★ " + (reviewCount == 0 ? "—" : "4.5"));
+        Label stats = new Label("🔥 12    ⚡ " + xp + "    ★ " + rating);
         stats.getStyleClass().add("stats");
         VBox goal=card("Daily goal",new Label(Math.min(30+completed*10,50)+"/50 XP"),
                 new ProgressBar(Math.min(30+completed*10,50)/50.0),
@@ -176,7 +178,7 @@ final class TutorDashboard {
                 new ProgressBar(((xp-500)%100)/100.0));
         goal.getStyleClass().add("goal-card");
         VBox aside=box(stats,goal,upNext(),
-                card(reviewCount+" reviews",new Label("Average ★ "+(reviewCount == 0 ? "—" : "4.5")),action("View",()->show(2))));
+                card(reviewCount+" reviews",new Label("Average ★ "+rating),action("View",()->show(2))));
         String[] tips={"Enrollment closes when all seats are filled.","Accept a join request to reserve a seat.","Completed classes appear in your history.","Keep your courses and availability up to date."};
         Label tip=new Label(tips[index]);tip.setWrapText(true);
         HBox mascotTip = new HBox(8,image("/mascot/sparty-pointing.png",65),tip);
@@ -256,7 +258,7 @@ final class TutorDashboard {
             if (store != null) {
                 store.listings.add(new DemoStore.Listing(title.getText().trim(), course, tutor,
                         String.join(", ", selected) + " · " + from + "–" + to,
-                        platform.getValue(), group, "red"));
+                        platform.getValue(), group, bannerKeyForSubject(subject.getValue())));
             } else {
                 listings.add(new Listing(title.getText().trim(),course.getName(),String.join(", ",selected)+" "+from+"–"+to,platform.getValue(),price,group));
             }
@@ -295,7 +297,7 @@ final class TutorDashboard {
         for(Listing l:listings)if(!done(l)){
             VBox row=box(new Label(l.title()),new Label(l.subject()+" · "+l.schedule()),new Label(l.platform()+" · PHP "+l.rate()+" · "+l.model().getAvailableSlots()+" seats"));
             if(!pending.contains(l)&&!l.model().getParticipants().contains(guest))row.getChildren().add(action("Simulate join request",()->{pending.add(l);show(1);}));
-            if(!l.model().getParticipants().isEmpty())row.getChildren().add(action("Complete class",()->{l.model().startClass();l.model().endClass();show(2);}));
+            if(!l.model().getParticipants().isEmpty())row.getChildren().add(action("Complete class",()->completeClass(l.model())));
             active.getChildren().add(row);
         }
         if(active.getChildren().size()==1)active.getChildren().add(empty("No classes yet","Create your first class on the left."));
@@ -321,27 +323,50 @@ final class TutorDashboard {
         classColumns = columns;
         return columns;
     }
+
+    private static String bannerKeyForSubject(String subject) {
+        return switch (subject) {
+            case "Java Programming" -> "java-programming";
+            case "Mathematics" -> "calculus-one";
+            case "Data Structures" -> "data-structures";
+            case "Physics" -> "physics";
+            default -> throw new IllegalArgumentException("Unknown class subject: " + subject);
+        };
+    }
+
     private static double price(TextField input){
         double value=Double.parseDouble(input.getText());if(!Double.isFinite(value)||value<0||value>5000)throw new IllegalArgumentException("Enter a rate from 0 to 5000.");return value;
     }
     private void manageClass(DemoStore.Listing listing) {
+        var status = listing.model().getStatus();
+        boolean editable = status == aralinks.model.enums.ClassStatus.OPEN
+                || status == aralinks.model.enums.ClassStatus.FULL;
         VBox participants = card("Participants & attendance");
         for (Learner learner : listing.model().getParticipants()) {
             ToggleButton present = new ToggleButton("Present");
             present.setSelected(true);
-            HBox row = new HBox(12,new Label(learner.getName()),present,
-                    action("Remove",()->{listing.model().removeLearner(learner);manageClass(listing);}));
+            present.setDisable(status == aralinks.model.enums.ClassStatus.COMPLETED
+                    || status == aralinks.model.enums.ClassStatus.CANCELLED);
+            Button remove = action("Remove",()->{listing.model().removeLearner(learner);manageClass(listing);});
+            remove.setDisable(!editable);
+            HBox row = new HBox(12,new Label(learner.getName()),present,remove);
             row.setAlignment(Pos.CENTER_LEFT);
             participants.getChildren().add(row);
         }
         Button complete = action("Mark session completed",()->{
-            listing.model().startClass(); listing.model().endClass(); show(2);
+            completeClass(listing.model());
         }); complete.getStyleClass().add("primary");
+        boolean terminal = status == aralinks.model.enums.ClassStatus.COMPLETED
+                || status == aralinks.model.enums.ClassStatus.CANCELLED;
+        complete.setDisable(terminal);
+        if (status == aralinks.model.enums.ClassStatus.COMPLETED) complete.setText("Session completed");
+        if (status == aralinks.model.enums.ClassStatus.CANCELLED) complete.setText("Class cancelled");
         Button cancel = action("Cancel class",()->{
             if (new Alert(Alert.AlertType.CONFIRMATION,"Cancel this class?").showAndWait().orElse(ButtonType.CANCEL)==ButtonType.OK) {
                 listing.model().cancel(); show(0);
             }
         });
+        cancel.setDisable(terminal);
         participants.getChildren().addAll(complete,cancel);
         ComboBox<String> platform = choice(List.of("Google Meet","Zoom","Discord","In person"),listing.platform());
         TextField link = new TextField(listing.model().getClassroomLink());
@@ -355,8 +380,19 @@ final class TutorDashboard {
                 field("Platform",platform),field("Classroom link",link),save);
         HBox content = new HBox(18,participants,classroom);
         content.getStyleClass().add("detail-columns");
-        showDetail("Private · " + listing.title(),listing.course().getName()+" · "+listing.schedule(),content);
+        showDetail("Class · " + listing.title(),listing.course().getName()+" · "+listing.schedule(),content);
     }
+
+    private void completeClass(TutoringClass tutoringClass) {
+        if (tutoringClass.getStatus() == aralinks.model.enums.ClassStatus.ONGOING) {
+            tutoringClass.endClass();
+        } else {
+            tutoringClass.startClass();
+            tutoringClass.endClass();
+        }
+        show(2);
+    }
+
     private void showDetail(String title,String subtitle,Node content) {
         VBox main = new VBox(14,new Label(title),new Label(subtitle),content);
         main.getStyleClass().add("detail-main");
@@ -432,12 +468,16 @@ final class TutorDashboard {
             store.sessions.stream().filter(session -> session.getTutor() == tutor
                     && session.getStatus() == aralinks.model.enums.SessionStatus.COMPLETED)
                     .forEach(session -> list.getChildren().add(new Label(session.getDetails())));
-            VBox ratings = card("Your rating",new Label("★ " + (store.reviews.stream()
-                    .filter(review -> review.getSession().getTutor() == tutor).count() == 0 ? "—" : "4.5")
-                    + "    " + store.reviews.stream().filter(review -> review.getSession().getTutor() == tutor).count() + " reviews"));
-            store.reviews.stream().filter(review -> review.getSession().getTutor() == tutor)
+            long reviewCount = store.reviews.stream()
+                    .filter(review -> review.getTutor() == tutor).count();
+            double averageRating = reviewCount == 0 ? 0 : tutor.computeAverageRating(store.reviews);
+            String summary = reviewCount == 0 ? "★ — · 0 reviews"
+                    : String.format("★ %.1f · %d reviews", averageRating, reviewCount);
+            VBox ratings = card("Your rating",new Label(summary));
+            store.reviews.stream().filter(review -> review.getTutor() == tutor)
                     .forEach(review -> ratings.getChildren().add(new Label(
-                            review.getRating() + "/5 · " + review.getAuthor().getName()
+                            "★".repeat(review.getRating()) + "☆".repeat(5 - review.getRating())
+                                    + " · " + review.getAuthor().getName()
                                     + " · " + review.getComment())));
             if (ratings.getChildren().size() == 1)
                 ratings.getChildren().add(new Label("No reviews yet."));

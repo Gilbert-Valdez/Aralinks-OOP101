@@ -18,7 +18,7 @@ import java.util.UUID;
 /** One in-memory data set shared by all three demo roles. */
 final class DemoStore {
     record Listing(String title, Course course, Tutor tutor, String schedule,
-                   String platform, TutoringClass model, String accent) {}
+                   String platform, TutoringClass model, String bannerKey) {}
 
     enum JoinStatus { PENDING, ACCEPTED, DECLINED, CANCELLED }
 
@@ -70,17 +70,17 @@ final class DemoStore {
         learner("Felix Tan", "25-44444");
 
         Listing java = listing("Java Basics Bootcamp", "Java Programming", ben,
-                "Mon, Wed · 3:00 PM–5:00 PM", "Google Meet", 5, 150, "orange");
+                "Mon, Wed · 3:00 PM–5:00 PM", "Google Meet", 5, 150, "java-programming");
         listing("Recursion & Linked Lists", "Data Structures", ben,
-                "Sat · 9:00 AM–11:00 AM", "Discord", 5, 120, "green");
+                "Sat · 9:00 AM–11:00 AM", "Discord", 5, 120, "data-structures");
         listing("Limits & Derivatives Crash Course", "Calculus I", gia,
-                "Tue, Thu · 1:00 PM–3:00 PM", "Zoom", 5, 150, "blue");
+                "Tue, Thu · 1:00 PM–3:00 PM", "Zoom", 5, 150, "calculus-one");
         listing("Mechanics Problem-Set Party", "Physics for Engineers", gia,
-                "Fri · 4:00 PM–6:00 PM", "Google Meet", 4, 100, "purple");
+                "Fri · 4:00 PM–6:00 PM", "Google Meet", 4, 100, "physics");
         listing("Drafting 101: Line Weights", "Architectural Drafting", marco,
-                "Wed · 10:00 AM–12:00 PM", "Google Meet", 6, 130, "red");
+                "Wed · 10:00 AM–12:00 PM", "Google Meet", 6, 130, "architectural-drafting");
         listing("Figma in an Afternoon", "UI/UX Design", marco,
-                "Sat · 1:00 PM–4:00 PM", "Discord", 8, 100, "navy");
+                "Sat · 1:00 PM–4:00 PM", "Discord", 8, 100, "ui-ux-design");
         java.model.addLearner(cara);
     }
 
@@ -108,11 +108,11 @@ final class DemoStore {
     }
 
     Listing listing(String title, String subject, Tutor tutor, String schedule,
-                    String platform, int capacity, double rate, String accent) {
+                    String platform, int capacity, double rate, String bannerKey) {
         Course course = new Course(UUID.randomUUID().toString(), subject, "Academic", "Group");
         tutor.addCourse(course);
         TutoringClass model = new TutoringClass(UUID.randomUUID().toString(), tutor, course, capacity, rate);
-        Listing listing = new Listing(title, course, tutor, schedule, platform, model, accent);
+        Listing listing = new Listing(title, course, tutor, schedule, platform, model, bannerKey);
         listings.add(listing);
         return listing;
     }
