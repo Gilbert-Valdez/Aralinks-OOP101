@@ -1,34 +1,111 @@
-# AraLinks runnable demo
+<h1 align="center">✨ AraLinks — Learn Together 📚</h1>
 
-This is an in-memory JavaFX demonstration of the tutoring workflow. Learner, tutor, and administrator screens share the same demo data. Changes reset when the app closes. Registration works for the current run only; there is no server or persistent database.
+<p align="center">
+  <img src="src/main/resources/logo/aralinks-logo.png" alt="AraLinks logo" width="220">
+  <br>
+  <strong>A JavaFX peer-tutoring demo built with Java 25</strong>
+  <br>
+  Browse group classes, request private tutoring, and share feedback with student tutors.
+</p>
 
-## Requirements
+<h2>‧₊˚ ┊ About this Project</h2>
 
-- JDK 25 (the current LTS) or later
-- Internet access on the first Maven run so dependencies can download
+AraLinks is an in-memory tutoring platform demonstration. Learners, tutors, and administrators use role-specific screens backed by the same demo data. It showcases object-oriented programming through a familiar student-learning workflow.
 
-## Run on Windows
+<h2>‧₊˚ ┊ What AraLinks Does</h2>
 
-Open PowerShell in this folder and run:
+| Role | Main actions |
+|---|---|
+| **Learner** | Browse classes, request to join, request a private session, track learning activity, and rate tutors after a class or session is completed. |
+| **Tutor** | Create classes, respond to requests, manage participants, complete classes or sessions, and view tutor reviews. |
+| **Administrator** | Review users, listings, and records; activate or deactivate accounts and remove listings. |
+
+All data is temporary and resets when the demo is reset or the app is closed. This is a local simulation: it has no server, persistent database, real payments, or live video calls.
+
+<h2>‧₊˚ ┊ OOP Concepts Demonstrated</h2>
+
+| Concept | How it appears in AraLinks |
+|---|---|
+| **Encapsulation** | Model state is kept in private fields and changed through methods. For example, `TutoringClass` controls enrollment and class-status transitions. |
+| **Abstraction** | The abstract `User` class defines common account data and requires roles to provide `getRole()` and `displayMenu()`. |
+| **Inheritance** | `Learner`, `Tutor`, and `Administrator` extend `User` and reuse its shared account behavior. |
+| **Polymorphism** | The user collection stores different `User` subclasses, while overridden role and menu methods provide role-specific behavior. |
+| **Object relationships** | Courses, tutors, learners, classes, requests, sessions, and reviews are connected in the tutoring workflow. |
+
+<h2>‧₊˚ ┊ Demo Accounts</h2>
+
+Choose an account from the login screen to fill in its student code. The password for every seeded account is **`demo123`**.
+
+| Role | Account | Student code |
+|---|---|---|
+| Administrator | Admin Office | `00-00001` |
+| Tutor | Ben Reyes | `23-01234` |
+| Tutor | Gia Santos | `22-04567` |
+| Tutor | Marco Dizon | `23-07890` |
+| Tutor | Princess Aifa Magracia | `25-00374` |
+| Learner | Cara Lim | `25-11111` |
+| Learner | Dan Cruz | `24-22222` |
+| Learner | Ella Mendoza | `25-33333` |
+| Learner | Felix Tan | `25-44444` |
+
+<h2>‧₊˚ ┊ Requirements</h2>
+
+- JDK 25 or later
+- Internet access on the first run so Maven can download dependencies
+- Windows PowerShell or Git Bash
+
+<h2>‧₊˚ ┊ How to Run</h2>
+
+From the project root, run the tests and launch the JavaFX app.
+
+**Windows PowerShell**
 
 ```powershell
 .\mvnw.cmd test
 .\mvnw.cmd javafx:run
 ```
 
-After Sparty's intro, select a demo account on the login form. The password for every seeded account is `demo123`.
+**Git Bash**
 
-| Role | Demo account | SR code |
-| --- | --- | --- |
-| Learner | Cara Lim | `25-11111` |
-| Learner | Dan Cruz | `24-22222` |
-| Tutor | Ben Reyes | `23-01234` |
-| Tutor | Gia Santos | `22-04567` |
-| Tutor | Marco Dizon | `23-07890` |
-| Tutor | Princess Aifa Magracia | `25-00374` |
-| Administrator | Admin Office | `00-00001` |
+```bash
+./mvnw.cmd test
+./mvnw.cmd javafx:run
+```
 
-To try the shared flow, sign in as Cara, request to join a class, log out, then sign in as its tutor to accept or decline the request. The administrator can review users, listings, and records. This is a local simulation: no real payments, messaging, or online accounts are connected.
+After the intro, sign in with one of the demo accounts above. For a sample flow, sign in as a learner, request to join a class, sign in as that class's tutor to accept and complete it, then return to the learner's **Sessions** page to leave a star rating.
 
-To rate a tutor, have the tutor mark your joined class complete or complete a private session, then open the learner account's **Sessions** page to submit a star rating and optional comment. Ratings are limited to one review per completed class or session and reset when the demo is reset.
+<h2>‧₊˚ ┊ Project Structure</h2>
 
+```text
+Aralinks/
+├── src/
+│   ├── main/
+│   │   ├── java/aralinks/
+│   │   │   ├── App.java
+│   │   │   ├── AuthScreen.java
+│   │   │   ├── DemoStore.java
+│   │   │   ├── LearnerDashboard.java
+│   │   │   ├── TutorDashboard.java
+│   │   │   ├── AdminDashboard.java
+│   │   │   ├── model/
+│   │   │   ├── users/
+│   │   │   └── exception/
+│   │   └── resources/
+│   │       ├── background-cards/
+│   │       ├── fonts/
+│   │       ├── icons/
+│   │       ├── logo/
+│   │       └── mascot/
+│   └── test/java/aralinks/
+│       ├── DemoStoreTest.java
+│       └── TutoringFlowTest.java
+├── pom.xml
+├── mvnw
+├── mvnw.cmd
+├── README.md
+└── README.html
+```
+
+<h2>‧₊˚ ┊ Learning Purpose</h2>
+
+AraLinks is an educational demo for practicing Java OOP, JavaFX user interfaces, and basic Maven workflows. The HTML version of this guide is available in [`README.html`](README.html).
