@@ -16,8 +16,8 @@ AraLinks is an in-memory tutoring platform demonstration. Learners, tutors, and 
 
 | Role | Main actions |
 |---|---|
-| **Learner** | Browse classes, request to join, request a private session, track learning activity, and rate tutors after a class or session is completed. |
-| **Tutor** | Create classes, respond to requests, manage participants, complete classes or sessions, and view tutor reviews. |
+| **Learner** | Browse classes, request to join, request a private session, track learning activity, join class video calls and group chats, and rate tutors once a class has held its first meeting or a session is completed. |
+| **Tutor** | Create classes, respond to requests, manage participants, log each class meeting with attendance, cancel single meetings, end a run to start fresh with new students, delete classes, complete private sessions, and view tutor reviews. |
 | **Administrator** | Review users, listings, and records; activate or deactivate accounts and remove listings. |
 
 All data is temporary and resets when the demo is reset or the app is closed. This is a local simulation: it has no server, persistent database, real payments, or live video calls.
@@ -31,6 +31,7 @@ All data is temporary and resets when the demo is reset or the app is closed. Th
 | **Inheritance** | `Learner`, `Tutor`, and `Administrator` extend `User` and reuse its shared account behavior. |
 | **Polymorphism** | The user collection stores different `User` subclasses, while overridden role and menu methods provide role-specific behavior. |
 | **Object relationships** | Courses, tutors, learners, classes, requests, sessions, and reviews are connected in the tutoring workflow. |
+| **Composition** | A `TutoringClass` is made up of many `ClassMeeting` objects. The class keeps running with the same students while each meeting records its date, whether it was held or cancelled, and who attended. Ending a run archives the students and meetings as a `ClassRun`, so the class starts fresh while its history and ratings remain. |
 
 <h2>‧₊˚ ┊ Demo Accounts</h2>
 
@@ -72,7 +73,7 @@ From the project root, run the tests and launch the JavaFX app.
 ./mvnw.cmd javafx:run
 ```
 
-After the intro, sign in with one of the demo accounts above. For a sample flow, sign in as a learner, request to join a class, sign in as that class's tutor to accept and complete it, then return to the learner's **Sessions** page to leave a star rating.
+After the intro, sign in with one of the demo accounts above. For a sample flow, sign in as a learner, request to join a class, sign in as that class's tutor to accept the request, then open the class from **My Classes** and choose **Mark meeting done**. Return to the learner's **Sessions** page to join the class call or chat and leave a star rating.
 
 <h2>‧₊˚ ┊ Project Structure</h2>
 

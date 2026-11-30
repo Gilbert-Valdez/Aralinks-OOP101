@@ -30,4 +30,42 @@ class DemoStoreTest {
         assertEquals(ClassStatus.CANCELLED, listing.model().getStatus());
         assertThrows(IllegalStateException.class, () -> store.requestJoin(learner, listing, ""));
     }
+
+    @Test
+    void tutorCanRemoveAcceptedLearnerWhoCanThenRequestAgain() {
+        DemoStore store = new DemoStore();
+        Learner learner = (Learner) store.account("24-22222");
+        Tutor tutor = (Tutor) store.account("22-04567");
+        DemoStore.Listing listing = store.listings.stream()
+                .filter(item -> item.tutor() == tutor).findFirst().orElseThrow();
+        DemoStore.JoinRequest request = store.requestJoin(learner, listing, "");
+        store.accept(request);
+        assertThrows(IllegalStateException.class, () -> store.requestJoin(learner, listing, ""));
+
+        store.removeFromClass(listing, learner);
+        assertFalse(listing.model().getParticipants().contains(learner));
+        assertEquals(DemoStore.JoinStatus.REMOVED, request.status);
+        assertEquals(DemoStore.JoinStatus.PENDING, store.requestJoin(learner, listing, "").status);
+    }
+
+    @Test
+    void endingRunFreesStudentsAndDeletingRemovesClass() {
+        DemoStore store = new DemoStore();
+        Learner learner = (Learner) store.account("24-22222");
+        Tutor tutor = (Tutor) store.account("22-04567");
+        DemoStore.Listing listing = store.listings.stream()
+                .filter(item -> item.tutor() == tutor).findFirst().orElseThrow();
+        DemoStore.JoinRequest request = store.requestJoin(learner, listing, "");
+        store.accept(request);
+
+        store.endRun(listing);
+        assertEquals(DemoStore.JoinStatus.FINISHED, request.status);
+        assertFalse(listing.model().getParticipants().contains(learner));
+        assertEquals(1, listing.model().getPastRuns().size());
+        assertEquals(DemoStore.JoinStatus.PENDING, store.requestJoin(learner, listing, "").status);
+
+        store.deleteListing(listing);
+        assertFalse(store.listings.contains(listing));
+        assertTrue(store.joinRequests.stream().noneMatch(item -> item.listing == listing));
+    }
 }

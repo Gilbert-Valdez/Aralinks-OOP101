@@ -84,8 +84,10 @@
 .rail .account-name { -fx-font-size: 12px; -fx-font-weight: bold; }
 .rail .account-role { -fx-font-size: 11px; -fx-text-fill: #8b7a80; }
 .root { -fx-font-size: 13px; -fx-background-color: white; }
-.rail { -fx-background-color: white; -fx-pref-width: 230; -fx-padding: 20 10 18 10; -fx-border-color: transparent #e5e5e5 transparent transparent; }
-.rail .nav-item { -fx-min-height: 49; -fx-background-color: transparent; -fx-text-fill: #687078; -fx-font-weight: bold; }
+/* Sidebar layout shared with the learner dashboard */
+.rail { -fx-background-color: #fffafa; -fx-pref-width: 235; -fx-padding: 22 18; -fx-spacing: 8; -fx-border-color: transparent; }
+.rail .account-summary { -fx-padding: 12 4 2 4; }
+.rail .nav-item { -fx-padding: 10 14; -fx-min-height: 49; -fx-background-color: transparent; -fx-text-fill: #687078; -fx-font-weight: bold; }
 .rail .nav-item.selected { -fx-background-color: #ffe7e5; -fx-border-color: #ffa5a1; -fx-border-radius: 13; -fx-background-radius: 13; -fx-text-fill: #f13d48; }
 .rail .footer-action { -fx-text-fill: #687078; -fx-font-weight: bold; }
 .rail .account-avatar { -fx-background-color: #ff9300; }
@@ -118,3 +120,62 @@
 .profile-columns .panel { -fx-max-width: infinity; }
 .history-columns > .panel:first-child { -fx-pref-width: 460; }
 .history-columns > .panel:last-child { -fx-pref-width: 355; }
+
+/* Requests tab: separate class join and private session sections */
+.request-section-title { -fx-font-size: 18px; -fx-font-weight: 900; -fx-text-fill: #3C3C3C; }
+.request-section-badge { -fx-padding: 3 10; -fx-background-color: #FFE3E2; -fx-background-radius: 999; -fx-text-fill: #C4232C; -fx-font-size: 12px; }
+
+/* Requests page: Pending / Accepted sub-tabs, grouped by class */
+.request-tabs .button { -fx-min-width: 120; -fx-min-height: 38; }
+.request-tabs .button.selected { -fx-background-color: #ffe7e5; -fx-border-color: #ffa5a1; -fx-text-fill: #f13d48; }
+.student-pick { -fx-font-weight: bold; -fx-text-fill: #252b33; }
+.student-pick .box { -fx-background-color: white; -fx-border-color: #d9d2d4; -fx-border-radius: 5; -fx-background-radius: 5; }
+.student-pick:selected .box { -fx-background-color: #f5424d; -fx-border-color: #f5424d; }
+.student-pick:selected .mark { -fx-background-color: white; }
+.remove-selected:disabled { -fx-opacity: 0.45; }
+
+/* Class meetings */
+.meeting-due { -fx-font-weight: bold; -fx-text-fill: #0089c4; -fx-background-color: #eef9ff; -fx-background-radius: 9; -fx-padding: 6 10; }
+.meeting-done { -fx-text-fill: #2f8a4c; -fx-font-weight: bold; }
+.meeting-skipped { -fx-text-fill: #9a9a9a; -fx-font-weight: bold; }
+.end-class { -fx-text-fill: #687078; }
+.rail .nav-badge { -fx-background-color: #f5424d; -fx-background-radius: 999; -fx-text-fill: white; -fx-font-size: 11px; -fx-font-weight: bold; -fx-padding: 1 7; }
+.rail .nav-text { -fx-text-fill: inherit; -fx-font-weight: bold; }
+.rail .nav-item .nav-text { -fx-text-fill: #687078; }
+.rail .nav-item.selected .nav-text { -fx-text-fill: #f13d48; }
+
+/* My Classes: list takes the full width; the create form opens beside it on demand */
+.class-summary { -fx-pref-width: -1; -fx-max-width: infinity; }
+.new-class-button { -fx-min-height: 40; -fx-padding: 8 18; -fx-font-size: 14px; }
+.new-class-button.new-class-open { -fx-background-color: white; -fx-border-color: #e1e1e1; -fx-text-fill: #687078; }
+.new-class-button.new-class-open:hover { -fx-background-color: #fff0f0; }
+
+/* Manage class: collapsible "Edit class" section */
+.edit-class-section { -fx-padding: 12 14; -fx-background-color: #fffafa; -fx-background-radius: 14; -fx-border-color: #f0e4e5; -fx-border-radius: 14; }
+.edit-class-section:open { -fx-background-color: white; -fx-border-color: #ffd3d0; }
+.edit-class-toggle { -fx-min-height: 38; -fx-padding: 8 16; }
+.edit-class-section:open .edit-class-toggle { -fx-background-color: #ffe7e5; -fx-border-color: #ffa5a1; -fx-text-fill: #f13d48; }
+.edit-class-hint { -fx-font-size: 12px; -fx-text-fill: #8b7a80; }
+.edit-class-panel .panel { -fx-pref-width: 390; }
+.danger-zone { -fx-border-color: #f6c6ca; -fx-background-color: #fffafa; }
+.danger-zone > .label:first-child { -fx-text-fill: #b42339; }
+.danger-action { -fx-background-color: white; -fx-border-color: #f2a3aa; -fx-text-fill: #c4232c; }
+.danger-action:hover { -fx-background-color: #c4232c; -fx-border-color: #c4232c; -fx-text-fill: white; }
+.past-runs-title { -fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #8b7a80; -fx-padding: 8 0 0 0; }
+
+/* History: banner row per class (square photo + title and runs) */
+.history-banner { -fx-padding: 10 14 10 10; -fx-background-color: #fffafa; -fx-background-radius: 14; -fx-border-color: #f0e4e5; -fx-border-radius: 14; }
+.history-thumb { -fx-background-color: #f3eded; -fx-background-radius: 9; }
+.history-subject { -fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #b53448; }
+.history-title { -fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #252b33; }
+.history-rating { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #e9a000; }
+.history-run { -fx-font-size: 12px; -fx-text-fill: #70686e; }
+
+/* Live session */
+.meeting-live { -fx-font-weight: bold; -fx-text-fill: #c4232c; -fx-background-color: #ffe7e8; -fx-background-radius: 9; -fx-padding: 6 10; }
+.end-session { -fx-background-color: #2f3640; -fx-border-color: #2f3640; -fx-text-fill: white; -fx-min-height: 45; -fx-font-weight: bold; }
+.end-session:hover { -fx-background-color: #1d2228; }
+
+/* Class photo headers on My Classes rows and Requests groups */
+.class-group-header { -fx-padding: 0 0 8 0; -fx-border-color: transparent transparent #f0e4e5 transparent; }
+.class-row .history-thumb { -fx-background-radius: 8; }

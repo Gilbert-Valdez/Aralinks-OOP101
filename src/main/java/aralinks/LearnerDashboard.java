@@ -1,6 +1,7 @@
 package aralinks;
 
 import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,9 +17,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
-import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
@@ -50,13 +49,17 @@ final class LearnerDashboard {
     private final List<Tutor> tutors = new ArrayList<>();
     private final List<Course> courses = new ArrayList<>();
     private final BorderPane shell = new BorderPane();
-    private final FlowPane results = new FlowPane(16, 16);
+    private final FlowPane results = centeredGrid(new FlowPane(16, 16), 270);
     private final TextField query = new TextField();
     private final ComboBox<String> subject = new ComboBox<>();
     private final Slider rate = new Slider(100, 500, 500);
     private final Label rateLabel = new Label();
     private Scene scene;
     private VBox sidebar;
+    private List<Button> pageButtons = List.of();
+    /** The list page a class was opened from; class details' Back button returns here. */
+    private Runnable lastPage = this::showClasses;
+    private String lastPageName = "classes";
 
     LearnerDashboard(Stage stage, Scene welcome, StudyWorkspace classes, Learner learner, DemoStore store) {
         this.stage = stage;
@@ -97,24 +100,33 @@ final class LearnerDashboard {
         logo.setFitWidth(150);
         logo.setPreserveRatio(true);
         navigation.getChildren().add(logo);
-        Button browse = navButton("Browse", "browse", this::showClasses);
-        browse.getStyleClass().add("active");
-        navigation.getChildren().addAll(browse,
+        List<Button> pages = List.of(
+                navButton("Browse", "browse", this::showClasses),
                 navButton("My classes", "classes", this::showMyClasses),
                 navButton("Sessions", "sessions", this::showSessions),
                 navButton("Profile", "profile", this::showProfile));
+        for (Button page : pages) {
+            Runnable show = (Runnable) page.getUserData();
+            page.setOnAction(event -> {
+                pages.forEach(other -> other.getStyleClass().remove("active"));
+                page.getStyleClass().add("active");
+                show.run();
+            });
+        }
+        pages.get(0).getStyleClass().add("active");
+        pageButtons = pages;
+        navigation.getChildren().addAll(pages);
         Region spacer = new Region();
         VBox.setVgrow(spacer, Priority.ALWAYS);
         Button reset = navButton("Reset demo", "reset", () -> {
-            Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION, "Reset all demo accounts and classes?");
-            if (confirmation.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK) {
+            if (Dialogs.confirm("Reset all demo accounts and classes?")) {
                 store.reset();
                 stage.setScene(welcome);
             }
         });
         Button logout = navButton("Log out", "logout", () -> stage.setScene(welcome));
-        reset.getStyleClass().add("footer-action");
-        logout.getStyleClass().add("footer-action");
+        reset.getStyleClass().addAll("footer-action", "reset-action");
+        logout.getStyleClass().addAll("footer-action", "logout-action");
         String[] names = learner.getName().split("\\s+");
         Label initials = new Label(("" + names[0].charAt(0) + names[names.length - 1].charAt(0)).toUpperCase());
         initials.getStyleClass().add("account-avatar");
@@ -125,10 +137,16 @@ final class LearnerDashboard {
         identity.getStyleClass().add("account-row");
         navigation.getChildren().addAll(spacer, reset, logout, new Separator(), identity);
         shell.setLeft(navigation);
-        Button menu = navButton("Menu", () ->
-                shell.setLeft(shell.getLeft() == null ? navigation : null));
-        HBox mobileHeader = new HBox(12, menu);
-        mobileHeader.setPadding(new Insets(10, 16, 10, 16));
+        Button menu = new Button("Menu");
+        menu.setGraphic(StudyWorkspace.icon("M3 6 H21 M3 12 H21 M3 18 H21"));
+        menu.getStyleClass().add("menu-button");
+        menu.setOnAction(event -> shell.setLeft(shell.getLeft() == null ? navigation : null));
+        ImageView headerLogo = new ImageView(getClass().getResource("/logo/aralinks-logo.png").toExternalForm());
+        headerLogo.setFitWidth(110);
+        headerLogo.setPreserveRatio(true);
+        HBox mobileHeader = new HBox(12, menu, headerLogo);
+        mobileHeader.setAlignment(Pos.CENTER_LEFT);
+        mobileHeader.getStyleClass().add("mobile-header");
         shell.widthProperty().addListener((observable, oldWidth, width) -> {
             if (width.doubleValue() < 850) {
                 shell.setTop(mobileHeader);
@@ -147,10 +165,18 @@ final class LearnerDashboard {
         showClasses();
     }
 
+    /** Opens a sidebar page from elsewhere in the app and moves the highlight to it. */
+    private void goToPage(int index) {
+        pageButtons.forEach(button -> button.getStyleClass().remove("active"));
+        if (index < pageButtons.size()) pageButtons.get(index).getStyleClass().add("active");
+        ((Runnable) pageButtons.get(index).getUserData()).run();
+    }
+
     private Button navButton(String title, Runnable action) {
         Button button = new Button(title);
         button.setMaxWidth(Double.MAX_VALUE);
         button.setOnAction(event -> action.run());
+        button.setUserData(action);
         return button;
     }
 
@@ -165,6 +191,7 @@ final class LearnerDashboard {
     }
 
     private void showTutors() {
+        lastPage = this::showTutors; lastPageName = "tutors";
         showAside();
         Label title = new Label("Find a tutor");
         title.getStyleClass().add("learner-title");
@@ -230,17 +257,7 @@ final class LearnerDashboard {
         price.getStyleClass().add("tutor-price");
         Button request = new Button("Request session");
         request.getStyleClass().add("request-button");
-        request.setOnAction(event -> {
-            try {
-                DayOfWeek day = tutor.getAvailableSchedules().get(0).day();
-                var pending = learner.submitRequest(UUID.randomUUID().toString(), tutor, course, day,
-                        LocalTime.of(10, 0), LocalTime.of(11, 0), "I would like a tutoring session.");
-                store.privateRequests.add(pending);
-                Notice.success(request, "Request sent to " + tutor.getName() + ".");
-            } catch (Exception error) {
-                Notice.error(request, error);
-            }
-        });
+        request.setOnAction(event -> requestPrivateSession(request, tutor, course));
         VBox card = new VBox(12, new HBox(10, avatar, new VBox(3, name, program)),
                 bio, subjectChip, schedule, price, request);
         card.getStyleClass().add("tutor-card");
@@ -248,6 +265,7 @@ final class LearnerDashboard {
     }
 
     private void showClasses() {
+        lastPage = this::showClasses; lastPageName = "classes";
         showAside();
         Label title = new Label("Browse classes");
         title.getStyleClass().add("learner-title");
@@ -268,13 +286,13 @@ final class LearnerDashboard {
         ComboBox<String> dayFilter = new ComboBox<>();
         dayFilter.getItems().addAll("Day: Any", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun");
         dayFilter.setValue("Day: Any");
-        FlowPane cards = new FlowPane(16, 16);
+        FlowPane cards = centeredGrid(new FlowPane(16, 16), 270);
         Runnable update = () -> {
             cards.getChildren().clear();
             String term = search.getText().trim().toLowerCase();
             for (DemoStore.Listing listing : store.listings) {
                 if (!listing.tutor().isActive()
-                        || listing.model().getStatus() == aralinks.model.enums.ClassStatus.CANCELLED
+                        || !listing.model().isRunning()
                         || (!term.isEmpty() && !(listing.title() + " " + listing.course().getName() + " "
                         + listing.tutor().getName()).toLowerCase().contains(term))
                         || (!"Subject: All".equals(subjectFilter.getValue())
@@ -304,6 +322,25 @@ final class LearnerDashboard {
         scroll.setFitToWidth(true);
         shell.setCenter(scroll);
         update.run();
+    }
+
+    /**
+     * Keeps a grid of fixed-width cards centered: whatever space is left after the
+     * cards that fit on one row is split evenly into left and right margins, while
+     * a partly filled last row still lines up with the column edges.
+     */
+    private static FlowPane centeredGrid(FlowPane grid, double cardWidth) {
+        grid.widthProperty().addListener((observable, oldWidth, width) -> {
+            double available = width.doubleValue();
+            if (available <= 0) return;
+            double gap = grid.getHgap();
+            int columns = Math.max(1, (int) ((available + gap) / (cardWidth + gap)));
+            double used = columns * cardWidth + (columns - 1) * gap;
+            double margin = Math.max(0, Math.floor((available - used) / 2) - 1);
+            Insets padding = new Insets(0, margin, 0, margin);
+            if (!padding.equals(grid.getPadding())) grid.setPadding(padding);
+        });
+        return grid;
     }
 
     private Node classCard(DemoStore.Listing listing) {
@@ -347,9 +384,12 @@ final class LearnerDashboard {
         ProgressBar progress = new ProgressBar((double) taken / capacity);
         if (listing.model().isFull()) progress.getStyleClass().add("full-bar");
         progress.setMaxWidth(Double.MAX_VALUE);
-        Button open = new Button(listing.model().getParticipants().contains(learner)
-                ? "Joined" : listing.model().isFull() ? "Full" : "Join");
-        open.setDisable(listing.model().isFull() && !listing.model().getParticipants().contains(learner));
+        boolean enrolled = listing.model().getParticipants().contains(learner);
+        boolean requested = store.joinRequests.stream().anyMatch(request -> request.learner == learner
+                && request.listing == listing && request.status == DemoStore.JoinStatus.PENDING);
+        Button open = new Button(enrolled ? "Enrolled ✓" : requested ? "Requested"
+                : listing.model().isFull() ? "Full · View" : "View class");
+        if (enrolled || requested) open.getStyleClass().add("card-status-button");
         open.setOnAction(event -> showClassDetails(listing));
         Region fill = new Region();
         VBox.setVgrow(fill, Priority.ALWAYS);
@@ -379,6 +419,24 @@ final class LearnerDashboard {
         return card;
     }
 
+    /** Asks for a day and time inside the tutor's hours, then sends a private session request. */
+    private void requestPrivateSession(Node anchor, Tutor tutor, Course course) {
+        if (tutor.getAvailableSchedules().isEmpty()) {
+            Notice.error(anchor, new IllegalStateException(tutor.getName() + " hasn't set available hours yet."));
+            return;
+        }
+        Dialogs.requestSession(tutor, course.getName()).ifPresent(choice -> {
+            try {
+                var request = learner.submitRequest(UUID.randomUUID().toString(), tutor, course, choice.day(),
+                        choice.start(), choice.end(), choice.message());
+                store.privateRequests.add(request);
+                Notice.success(anchor, "Request sent to " + tutor.getName() + ". Track it under My classes.");
+            } catch (Exception error) {
+                Notice.error(anchor, error);
+            }
+        });
+    }
+
     private static Image loadBannerImage(String bannerKey, double width, double height) {
         String fileName = switch (bannerKey) {
             case "java-programming" -> "java-programming.png";
@@ -397,8 +455,9 @@ final class LearnerDashboard {
     }
 
     private void showClassDetails(DemoStore.Listing listing) {
-        Button back = new Button("Back to classes");
-        back.setOnAction(event -> showClasses());
+        Button back = new Button("← Back to " + lastPageName);
+        Runnable returnTo = lastPage;
+        back.setOnAction(event -> returnTo.run());
         long reviewCount = reviewCount(listing.tutor());
         double averageRating = listing.tutor().computeAverageRating(store.reviews);
         String ratingSummary = reviewCount == 0 ? "No ratings yet"
@@ -438,37 +497,36 @@ final class LearnerDashboard {
         hero.getChildren().addAll(shade, heroCopy);
 
         TextArea message = new TextArea();
-        message.setPromptText("What topics do you need help with?");
+        message.setPromptText("Add a note for the tutor (optional)");
         message.setPrefRowCount(3);
         message.setWrapText(true);
         DemoStore.JoinRequest existing = store.joinRequests.stream()
                 .filter(request -> request.learner == learner && request.listing == listing)
                 .filter(request -> request.status == DemoStore.JoinStatus.PENDING)
                 .findFirst().orElse(null);
-        Button join = new Button(existing == null ? "Request to join" : "Cancel request");
+        boolean full = listing.model().isFull() && !listing.model().getParticipants().contains(learner);
+        Button join = new Button(existing != null ? "Cancel request" : full ? "Class is full" : "Request to join");
         join.getStyleClass().add("request-button");
         join.setMaxWidth(Double.MAX_VALUE);
+        join.setDisable(full && existing == null);
         join.setOnAction(event -> {
             try {
-                if (existing == null) store.requestJoin(learner, listing, message.getText());
-                else existing.status = DemoStore.JoinStatus.CANCELLED;
-                showClassDetails(listing);
+                if (existing == null) {
+                    store.requestJoin(learner, listing, message.getText());
+                    showClassDetails(listing);
+                    Notice.success(shell, "Request sent. " + listing.tutor().getName()
+                            + " will review it — track it under My classes.");
+                } else if (Dialogs.confirm("Cancel your request to join " + listing.title() + "?")) {
+                    existing.status = DemoStore.JoinStatus.CANCELLED;
+                    showClassDetails(listing);
+                    Notice.success(shell, "Request cancelled.");
+                }
             } catch (RuntimeException error) {
                 Notice.error(join, error);
             }
         });
         Button privateRequest = new Button("Request private session");
-        privateRequest.setOnAction(event -> {
-            try {
-                DayOfWeek day = listing.tutor().getAvailableSchedules().get(0).day();
-                var request = learner.submitRequest(UUID.randomUUID().toString(), listing.tutor(),
-                        listing.course(), day, LocalTime.of(10, 0), LocalTime.of(11, 0), message.getText());
-                store.privateRequests.add(request);
-                Notice.success(privateRequest, "Private session request sent.");
-            } catch (Exception error) {
-                Notice.error(privateRequest, error);
-            }
-        });
+        privateRequest.setOnAction(event -> requestPrivateSession(privateRequest, listing.tutor(), listing.course()));
         privateRequest.getStyleClass().add("class-detail-secondary-action");
         privateRequest.setMaxWidth(Double.MAX_VALUE);
         Label actionTitle = new Label("Ready to learn?");
@@ -477,8 +535,29 @@ final class LearnerDashboard {
                 + " for a one-to-one session.");
         actionHint.setWrapText(true);
         actionHint.getStyleClass().add("class-detail-action-hint");
+        if (existing != null) {
+            actionTitle.setText("Request sent");
+            actionHint.setText("Waiting for " + listing.tutor().getName()
+                    + " to accept. You'll find the class under Sessions once you're in.");
+        } else if (full) {
+            actionHint.setText("All seats are taken. You can still ask " + listing.tutor().getName()
+                    + " for a one-to-one session.");
+        }
         VBox actionCard = new VBox(14, new Label("TAKE THE NEXT STEP"), actionTitle,
                 actionHint, message, join, new Separator(), privateRequest);
+        if (existing != null || full) actionCard.getChildren().remove(message);
+        if (listing.model().getParticipants().contains(learner)) {
+            // Already accepted: replace the join request with a link to the class in Sessions.
+            actionTitle.setText("You're enrolled!");
+            actionHint.setText(listing.tutor().getName() + " accepted you into this class. "
+                    + "Find it under Sessions with the schedule and class chat.");
+            Button viewSessions = new Button("View in Sessions");
+            viewSessions.getStyleClass().add("request-button");
+            viewSessions.setMaxWidth(Double.MAX_VALUE);
+            viewSessions.setOnAction(event -> goToPage(2));
+            actionCard.getChildren().setAll(new Label("YOU'RE IN"), actionTitle, actionHint,
+                    viewSessions, new Separator(), privateRequest);
+        }
         actionCard.getStyleClass().add("class-detail-action");
         actionCard.setMinWidth(270);
         actionCard.setPrefWidth(300);
@@ -490,9 +569,12 @@ final class LearnerDashboard {
         FlowPane facts = new FlowPane(12, 12,
                 classFact("SCHEDULE", listing.schedule(), "◷"),
                 classFact("PRICE", "₱" + (int) listing.model().getRate() + " per learner", "₱"),
-                classFact("LOCATION", listing.platform(), "◎"),
+                classFact("LOCATION", listing.model().getAddress().isBlank() ? listing.platform()
+                        : listing.platform() + " · " + listing.model().getAddress(), "◎"),
                 classFact("SEATS FILLED", listing.model().getParticipants().size() + " / "
                         + listing.model().getMaxCapacity() + " filled", "↗"));
+        if (!listing.model().getChatLink().isBlank() && listing.model().getParticipants().contains(learner))
+            facts.getChildren().add(classFact("CLASS CHAT", listing.model().getChatLink(), "✉"));
         facts.getStyleClass().add("class-detail-facts");
         VBox content = new VBox(22, back, heroRow, factsHeading, facts);
         content.getStyleClass().add("learner-content");
@@ -518,71 +600,363 @@ final class LearnerDashboard {
     }
 
     private void showMyClasses() {
+        lastPage = this::showMyClasses; lastPageName = "My classes";
         showAside();
-        VBox content = new VBox(16, new Label("My classes"));
+        Label title = new Label("My classes");
+        title.getStyleClass().add("learner-title");
+        Label subtitle = new Label("Classes you're enrolled in and requests waiting for a tutor.");
+        VBox content = new VBox(16, title, subtitle);
         content.getStyleClass().add("learner-content");
+        FlowPane joined = centeredGrid(new FlowPane(16, 16), 270);
         for (DemoStore.Listing listing : store.listings) {
-            if (listing.model().getParticipants().contains(learner)) {
-                content.getChildren().add(classCard(listing));
+            if (listing.model().getParticipants().contains(learner) && listing.model().isRunning()) {
+                joined.getChildren().add(classCard(listing));
             }
         }
+        content.getChildren().add(sectionTitle("Enrolled"));
+        content.getChildren().add(joined.getChildren().isEmpty()
+                ? new Label("You're not in a class yet. Browse classes to find one.") : joined);
+
+        VBox requests = new VBox(10);
         for (DemoStore.JoinRequest request : store.joinRequests) {
-            if (request.learner == learner && request.status == DemoStore.JoinStatus.PENDING) {
-                content.getChildren().add(new Label("Waiting for " + request.listing.tutor().getName()
-                        + " to review " + request.listing.title()));
+            if (request.learner != learner || request.status == DemoStore.JoinStatus.CANCELLED) continue;
+            String state = switch (request.status) {
+                case PENDING -> "Waiting for " + request.listing.tutor().getName();
+                case ACCEPTED -> "Accepted";
+                case DECLINED -> "Declined";
+                case REMOVED -> "Removed by tutor";
+                case FINISHED -> "Class ended · rate it under Sessions";
+                default -> "";
+            };
+            Button cancel = null;
+            if (request.status == DemoStore.JoinStatus.PENDING) {
+                cancel = new Button("Cancel");
+                cancel.setOnAction(event -> {
+                    if (Dialogs.confirm("Cancel your request to join " + request.listing.title() + "?")) {
+                        request.status = DemoStore.JoinStatus.CANCELLED;
+                        showMyClasses();
+                    }
+                });
             }
+            Button view = new Button("View class");
+            view.setOnAction(event -> showClassDetails(request.listing));
+            requests.getChildren().add(requestRow("Join · " + request.listing.title(), state,
+                    request.status == DemoStore.JoinStatus.PENDING, cancel, view));
         }
-        if (content.getChildren().size() == 1) {
-            content.getChildren().add(new Label("Classes you join will appear here."));
+        for (var request : learner.getRequestsMade()) {
+            if (request.getStatus() == aralinks.model.enums.RequestStatus.CANCELLED) continue;
+            boolean pending = request.isPending();
+            String state = switch (request.getStatus()) {
+                case PENDING -> "Waiting for " + request.getTutor().getName();
+                case ACCEPTED -> "Accepted · see Sessions";
+                case DECLINED -> "Declined";
+                default -> "";
+            };
+            Button cancel = null;
+            if (pending) {
+                cancel = new Button("Cancel");
+                cancel.setOnAction(event -> {
+                    if (Dialogs.confirm("Cancel your private session request with " + request.getTutor().getName() + "?")) {
+                        try { learner.cancelRequest(request); showMyClasses(); }
+                        catch (Exception error) { Notice.error(content, error); }
+                    }
+                });
+            }
+            requests.getChildren().add(requestRow("Private · " + request.getDetails(), state, pending, cancel, null));
         }
+        content.getChildren().add(sectionTitle("Your requests"));
+        content.getChildren().add(requests.getChildren().isEmpty()
+                ? new Label("Requests you send to tutors appear here.") : requests);
         ScrollPane scroll = new ScrollPane(content);
         scroll.setFitToWidth(true);
         shell.setCenter(scroll);
     }
 
+    private static Label sectionTitle(String text) {
+        Label label = new Label(text);
+        label.getStyleClass().add("session-section-title");
+        return label;
+    }
+
+    /** One line in the learner's request list: what was asked, its status, and optional actions. */
+    private static Node requestRow(String what, String state, boolean pending, Button cancel, Button view) {
+        Label title = new Label(what);
+        title.getStyleClass().add("session-title");
+        title.setWrapText(true);
+        Label status = new Label(state);
+        status.getStyleClass().add(pending ? "request-pending" : "request-settled");
+        Region gap = new Region();
+        HBox.setHgrow(gap, Priority.ALWAYS);
+        HBox row = new HBox(10, new VBox(4, title, status), gap);
+        if (view != null) row.getChildren().add(view);
+        if (cancel != null) row.getChildren().add(cancel);
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.getStyleClass().addAll("detail-card", "request-row");
+        return row;
+    }
+
     private void showSessions() {
+        lastPage = this::showSessions; lastPageName = "Sessions";
         showAside();
-        VBox content = new VBox(16, new Label("Sessions"));
+        Label pageTitle = new Label("Sessions");
+        pageTitle.getStyleClass().add("learner-title");
+        Label pageSubtitle = new Label("Your upcoming class meetings, private sessions, and reviews.");
+        VBox content = new VBox(16, pageTitle, pageSubtitle);
         content.getStyleClass().add("learner-content");
+        VBox joinedClasses = new VBox(12);
+        for (DemoStore.Listing listing : store.listings) {
+            TutoringClass tutoringClass = listing.model();
+            var status = tutoringClass.getStatus();
+            if (!tutoringClass.getParticipants().contains(learner)
+                    || !tutoringClass.isRunning()) continue;
+            joinedClasses.getChildren().add(classAccessCard(listing));
+        }
+        // Upcoming private sessions sit with the classes and use the same join flow.
         for (var session : learner.getSessionHistory()) {
-            VBox row = new VBox(10, new Label(session.getDetails()));
-            if (session.getStatus() == aralinks.model.enums.SessionStatus.COMPLETED) {
-                Review review = store.reviews.stream().filter(item ->
-                        item.getSession() == session && item.getAuthor() == learner).findFirst().orElse(null);
-                if (review == null) {
-                    addReviewForm(row, (rating, comment) -> learner.rateSession(
-                            UUID.randomUUID().toString(), session, rating, comment));
-                } else {
-                    row.getChildren().add(new Label("Your rating: " + ratingStars(review.getRating())));
-                }
-            }
-            row.getStyleClass().add("detail-card");
-            content.getChildren().add(row);
+            if (session.getStatus() == aralinks.model.enums.SessionStatus.SCHEDULED)
+                joinedClasses.getChildren().add(privateSessionCard(session));
+        }
+        if (!joinedClasses.getChildren().isEmpty()) {
+            Label heading = new Label("Your classes & sessions");
+            heading.getStyleClass().add("session-section-title");
+            Label hint = new Label("Join the video call once your tutor starts the session. Chat links stay open.");
+            hint.getStyleClass().add("session-section-hint");
+            content.getChildren().addAll(new VBox(2, heading, hint), joinedClasses);
+            Label past = new Label("Sessions & reviews");
+            past.getStyleClass().add("session-section-title");
+            content.getChildren().add(past);
+        }
+        for (var session : learner.getSessionHistory()) {
+            if (session.getStatus() == aralinks.model.enums.SessionStatus.SCHEDULED) continue;
+            content.getChildren().add(privateSessionCard(session));
         }
         for (DemoStore.Listing listing : store.listings) {
             TutoringClass tutoringClass = listing.model();
-            if (tutoringClass.getStatus() != aralinks.model.enums.ClassStatus.COMPLETED
-                    || !tutoringClass.getParticipants().contains(learner)) continue;
-            VBox row = new VBox(10, new Label(listing.title() + " · " + listing.tutor().getName()));
+            // Finished runs this learner was part of (the class itself may have started a new run).
+            var run = tutoringClass.getPastRuns().stream()
+                    .filter(item -> item.getMembers().contains(learner)).reduce((first, second) -> second).orElse(null);
+            if (run == null || tutoringClass.getParticipants().contains(learner)) continue;
+            int held = run.getMeetingsDone();
+            Label finishedTitle = new Label(listing.title() + " · " + listing.tutor().getName());
+            finishedTitle.getStyleClass().add("session-title");
+            VBox row = new VBox(10, finishedTitle, new Label("Finished after " + held
+                    + (held == 1 ? " meeting" : " meetings")), attendanceLog(run.getMeetings()));
             Review review = store.reviews.stream().filter(item ->
                     item.getTutoringClass() == tutoringClass && item.getAuthor() == learner)
                     .findFirst().orElse(null);
-            if (review == null) {
-                addReviewForm(row, (rating, comment) -> learner.rateClass(
+            reviewArea(row, review, (rating, comment) -> learner.rateClass(
                         UUID.randomUUID().toString(), tutoringClass, rating, comment));
-            } else {
-                row.getChildren().add(new Label("Your rating: " + ratingStars(review.getRating())));
-            }
             row.getStyleClass().add("detail-card");
             content.getChildren().add(row);
         }
-        if (content.getChildren().size() == 1)
+        if (content.getChildren().size() == 2)
             content.getChildren().add(new Label("Your sessions will appear here after a tutor accepts a request."));
-        shell.setCenter(content);
+        ScrollPane scroll = new ScrollPane(content);
+        scroll.setFitToWidth(true);
+        shell.setCenter(scroll);
+        watchLiveSessions(scroll);
     }
 
-    private void addReviewForm(VBox row, ReviewSubmission submission) {
-        int[] selectedRating = {0};
+    /**
+     * While Sessions is on screen, re-checks every two seconds whether a tutor started or ended a session
+     * for one of the learner's classes, and refreshes the page when that changes.
+     */
+    private void watchLiveSessions(Node page) {
+        String shown = liveSignature();
+        javafx.animation.Timeline watcher = new javafx.animation.Timeline();
+        watcher.getKeyFrames().add(new javafx.animation.KeyFrame(javafx.util.Duration.seconds(2), event -> {
+            if (shell.getCenter() != page || shell.getScene() == null || shell.getScene().getWindow() == null
+                    || !shell.getScene().getWindow().isShowing() || stage.getScene() != shell.getScene()) {
+                watcher.stop();
+            } else if (!liveSignature().equals(shown)) {
+                watcher.stop();
+                showSessions();
+            }
+        }));
+        watcher.setCycleCount(javafx.animation.Animation.INDEFINITE);
+        watcher.play();
+    }
+
+    private String liveSignature() {
+        StringBuilder signature = new StringBuilder();
+        for (var session : learner.getSessionHistory())
+            signature.append(session.isLive()).append(session.getStatus()).append(',');
+        for (DemoStore.Listing listing : store.listings) {
+            if (!listing.model().getParticipants().contains(learner)) continue;
+            signature.append(listing.title()).append(listing.model().isLive())
+                    .append(listing.model().getMeetings().size()).append(';');
+        }
+        return signature.toString();
+    }
+
+    /** Private session card: same layout and join buttons as a class card, plus its review once completed. */
+    private Node privateSessionCard(aralinks.model.TutoringSession session) {
+        var status = session.getStatus();
+        boolean live = session.isLive();
+        Label title = new Label("Private session · " + session.getCourse().getName());
+        title.getStyleClass().add("session-title");
+        Label badge = new Label(live ? "●  LIVE NOW" : switch (status) {
+            case SCHEDULED -> "UPCOMING";
+            case COMPLETED -> "COMPLETED";
+            default -> "CANCELLED";
+        });
+        badge.getStyleClass().add(live ? "session-badge-live" : "session-badge");
+        HBox heading = new HBox(10, title, badge);
+        heading.setAlignment(Pos.CENTER_LEFT);
+        Label tutorName = new Label("with " + session.getTutor().getName() + " · one-on-one");
+        tutorName.getStyleClass().add("session-meta");
+        java.time.format.DateTimeFormatter day = java.time.format.DateTimeFormatter.ofPattern("EEE, MMM d", java.util.Locale.ENGLISH),
+                time = java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.ENGLISH);
+        String when = day.format(session.getDate()) + " · " + time.format(session.getStart()) + "–" + time.format(session.getEnd());
+        Label schedule = new Label(live ? "●  Session in progress since " + time.format(session.getLiveSince()) + " · join now"
+                : (status == aralinks.model.enums.SessionStatus.SCHEDULED ? "◷  Scheduled: " : "◷  ") + when);
+        schedule.getStyleClass().add("session-schedule");
+        if (live) schedule.getStyleClass().add("session-live");
+        Label where = new Label("◎  " + session.getPlatform() + " · ₱" + Math.round(session.computeCost()));
+        where.getStyleClass().add("session-meta");
+        VBox card = new VBox(8, heading, tutorName, schedule, where);
+        if (status == aralinks.model.enums.SessionStatus.SCHEDULED) {
+            Button videoCall = !live ? linkButton("Opens when the tutor starts the session", "", "")
+                    : linkButton("Join video call ↗", session.getMeetingLink(), "No video call link yet");
+            videoCall.getStyleClass().add("join-call");
+            Button chat = linkButton("Open chat ↗", session.getChatLink(), "No chat link yet");
+            chat.getStyleClass().add("join-chat");
+            card.getChildren().add(new FlowPane(10, 10, videoCall, chat));
+        }
+        card.getStyleClass().addAll("detail-card", "class-access-card");
+        if (status == aralinks.model.enums.SessionStatus.COMPLETED) {
+            Review review = store.reviews.stream().filter(item ->
+                    item.getSession() == session && item.getAuthor() == learner).findFirst().orElse(null);
+            card.getChildren().add(new Separator());
+            reviewArea(card, review, (rating, comment) -> learner.rateSession(
+                    UUID.randomUUID().toString(), session, rating, comment));
+        }
+        return card;
+    }
+
+    /** Sessions card for an enrolled class: schedule plus video-call and group-chat buttons. */
+    private Node classAccessCard(DemoStore.Listing listing) {
+        TutoringClass tutoringClass = listing.model();
+        Label title = new Label(listing.title());
+        title.getStyleClass().add("session-title");
+        int held = tutoringClass.getMeetingsDone();
+        boolean live = tutoringClass.isLive();
+        Label badge = new Label(live ? "●  LIVE NOW" : held > 0 ? "IN PROGRESS" : "STARTS SOON");
+        badge.getStyleClass().add(live ? "session-badge-live" : "session-badge");
+        HBox heading = new HBox(10, title, badge);
+        heading.setAlignment(Pos.CENTER_LEFT);
+        Label tutorName = new Label("with " + listing.tutor().getName());
+        tutorName.getStyleClass().add("session-meta");
+
+        Label schedule = new Label(live
+                ? "●  Session in progress since " + java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.ENGLISH)
+                        .format(tutoringClass.getLiveSince()) + " · join now"
+                : "◷  Next meeting: " + tutoringClass.formatMeeting(tutoringClass.nextMeeting(LocalDate.now())));
+        if (live) schedule.getStyleClass().add("session-live");
+        schedule.getStyleClass().add("session-schedule");
+        String daysOnly = listing.schedule().split(" · ")[0];
+        Label progress = new Label("Meets every " + daysOnly + " · "
+                + held + (held == 1 ? " meeting" : " meetings") + " done");
+        progress.getStyleClass().add("session-meta");
+        boolean inPerson = !tutoringClass.getAddress().isBlank();
+        Label where = new Label((inPerson ? "◎  Face-to-face · " + tutoringClass.getAddress()
+                : "◎  " + listing.platform()));
+        where.getStyleClass().add("session-meta");
+
+        // The class only opens once the tutor presses Start session.
+        Button videoCall = inPerson ? linkButton("No video call · meets in person", "", "")
+                : !live ? linkButton("Opens when the tutor starts the session", "", "")
+                : linkButton("Join video call ↗", tutoringClass.getClassroomLink(), "No video call link yet");
+        videoCall.getStyleClass().add("join-call");
+        Button groupChat = linkButton("Open group chat ↗", tutoringClass.getChatLink(), "No group chat yet");
+        groupChat.getStyleClass().add("join-chat");
+        Button details = new Button("View class");
+        details.setOnAction(event -> showClassDetails(listing));
+        FlowPane actions = new FlowPane(10, 10, videoCall, groupChat, details);
+
+        VBox card = new VBox(8, heading, tutorName, schedule, progress, where, attendanceLog(tutoringClass.getMeetings()), actions);
+        card.getStyleClass().addAll("detail-card", "class-access-card");
+        if (held > 0) {
+            // Reviews open after the first meeting, one per student per class.
+            Review review = store.reviews.stream().filter(item ->
+                    item.getTutoringClass() == tutoringClass && item.getAuthor() == learner)
+                    .findFirst().orElse(null);
+            card.getChildren().add(new Separator());
+            if (review == null) {
+                Label prompt = new Label("How is the class going? Rate " + listing.tutor().getName() + ".");
+                prompt.getStyleClass().add("session-meta");
+                card.getChildren().add(prompt);
+            }
+            reviewArea(card, review, (rating, comment) -> learner.rateClass(
+                    UUID.randomUUID().toString(), tutoringClass, rating, comment));
+        }
+        return card;
+    }
+
+    /**
+     * The learner's own attendance, newest first, exactly as the tutor tagged it
+     * (whether or not they pressed Join on their screen).
+     */
+    private Node attendanceLog(List<aralinks.model.ClassMeeting> meetings) {
+        List<aralinks.model.ClassMeeting> held = meetings.stream()
+                .filter(aralinks.model.ClassMeeting::isDone).toList();
+        long present = held.stream().filter(meeting -> meeting.wasPresent(learner)).count();
+        Label summary = new Label(held.isEmpty() ? "Your attendance: no sessions held yet"
+                : "Your attendance: " + present + " of " + held.size() + (held.size() == 1 ? " session" : " sessions"));
+        summary.getStyleClass().add("attendance-summary");
+        VBox log = new VBox(4, summary);
+        java.time.format.DateTimeFormatter day = java.time.format.DateTimeFormatter.ofPattern("EEE, MMM d", java.util.Locale.ENGLISH);
+        List<aralinks.model.ClassMeeting> recent = new ArrayList<>(meetings);
+        java.util.Collections.reverse(recent);
+        for (aralinks.model.ClassMeeting meeting : recent.subList(0, Math.min(5, recent.size()))) {
+            boolean isPresent = meeting.wasPresent(learner);
+            String state = !meeting.isDone() ? "Cancelled by tutor" : isPresent ? "✓  Present" : "✗  Absent";
+            Label date = new Label(day.format(meeting.getDate()));
+            date.setMinWidth(110);
+            Label mark = new Label(state);
+            mark.getStyleClass().add(!meeting.isDone() ? "attendance-cancelled"
+                    : isPresent ? "attendance-present" : "attendance-absent");
+            log.getChildren().add(new HBox(10, date, mark));
+        }
+        log.getStyleClass().add("attendance-log");
+        return log;
+    }
+
+    /** A button that opens a link in the browser, or is disabled with a note when there is no link. */
+    private static Button linkButton(String text, String link, String missingText) {
+        boolean missing = link == null || link.isBlank();
+        Button button = new Button(missing && !missingText.isEmpty() && !text.startsWith("No ") ? missingText : text);
+        button.setDisable(missing);
+        button.setOnAction(event -> {
+            try { java.awt.Desktop.getDesktop().browse(java.net.URI.create(link)); }
+            catch (Exception error) { Notice.error(button, new IllegalStateException("Could not open the link.", error)); }
+        });
+        return button;
+    }
+
+    /** Shows the learner's rating with a "Change rating" button, or the form if they haven't rated yet. */
+    private void reviewArea(VBox row, Review existing, ReviewSubmission submission) {
+        if (existing == null) {
+            addReviewForm(row, submission, null);
+            return;
+        }
+        Label mine = new Label("Your rating: " + ratingStars(existing.getRating())
+                + (existing.getComment().isBlank() ? "" : "  ·  “" + existing.getComment() + "”")
+                + (existing.isEdited() ? "  ·  edited" : ""));
+        mine.getStyleClass().add("your-rating");
+        mine.setWrapText(true);
+        Button change = new Button("Change rating");
+        HBox line = new HBox(10, mine, change);
+        line.setAlignment(Pos.CENTER_LEFT);
+        change.setOnAction(event -> {
+            row.getChildren().remove(line);
+            addReviewForm(row, submission, existing);
+        });
+        row.getChildren().add(line);
+    }
+
+    private void addReviewForm(VBox row, ReviewSubmission submission, Review existing) {
+        int[] selectedRating = {existing == null ? 0 : existing.getRating()};
         List<ToggleButton> starButtons = new ArrayList<>();
         HBox stars = new HBox(4);
         stars.getStyleClass().add("rating-stars");
@@ -591,6 +965,7 @@ final class LearnerDashboard {
             ToggleButton star = new ToggleButton("★");
             star.setAccessibleText("Rate " + rating + " out of 5 stars");
             star.setTooltip(new Tooltip(rating + (rating == 1 ? " star" : " stars")));
+            star.setSelected(rating <= selectedRating[0]);
             star.setOnAction(event -> {
                 selectedRating[0] = rating;
                 for (int index = 0; index < starButtons.size(); index++) {
@@ -600,23 +975,36 @@ final class LearnerDashboard {
             starButtons.add(star);
             stars.getChildren().add(star);
         }
-        TextField comment = new TextField();
+        TextField comment = new TextField(existing == null ? "" : existing.getComment());
         comment.setPromptText("How was the tutor?");
-        Button submit = new Button("Submit review");
+        Button submit = new Button(existing == null ? "Submit review" : "Save changes");
         submit.setOnAction(event -> {
             try {
                 if (selectedRating[0] == 0) {
                     throw new IllegalArgumentException("Choose a star rating before submitting.");
                 }
-                Review review = submission.submit(selectedRating[0], comment.getText());
-                store.reviews.add(review);
+                Review review;
+                if (existing == null) {
+                    review = submission.submit(selectedRating[0], comment.getText());
+                    store.reviews.add(review);
+                } else {
+                    existing.edit(learner, selectedRating[0], comment.getText());
+                    review = existing;
+                }
                 review.getTutor().computeAverageRating(store.reviews);
                 showSessions();
+                Notice.success(shell, existing == null ? "Thanks! Your review was posted." : "Your rating was updated.");
             } catch (InvalidRatingException | RuntimeException error) {
                 Notice.error(submit, error);
             }
         });
-        row.getChildren().addAll(stars, comment, submit);
+        HBox actions = new HBox(8, submit);
+        if (existing != null) {
+            Button cancel = new Button("Cancel");
+            cancel.setOnAction(event -> showSessions());
+            actions.getChildren().add(cancel);
+        }
+        row.getChildren().addAll(stars, comment, actions);
     }
 
     private static String ratingStars(int rating) {
@@ -681,14 +1069,14 @@ final class LearnerDashboard {
         long joinedClasses = store.listings.stream()
                 .filter(listing -> listing.model().getParticipants().contains(learner)).count();
         long completedClasses = store.listings.stream()
-                .filter(listing -> listing.model().getParticipants().contains(learner)
-                        && listing.model().getStatus() == aralinks.model.enums.ClassStatus.COMPLETED).count();
+                .flatMap(listing -> listing.model().getAllMeetings().stream())
+                .filter(meeting -> meeting.isDone() && meeting.getAttendees().contains(learner)).count();
         long completedSessions = learner.getSessionHistory().stream()
                 .filter(session -> session.getStatus() == aralinks.model.enums.SessionStatus.COMPLETED).count();
         long reviews = store.reviews.stream().filter(review -> review.getAuthor() == learner).count();
         HBox activity = new HBox(12,
                 profileStat("Classes joined", String.valueOf(joinedClasses), "Your learning groups"),
-                profileStat("Completed", String.valueOf(completedClasses + completedSessions), "Classes & sessions"),
+                profileStat("Attended", String.valueOf(completedClasses + completedSessions), "Class meetings & sessions"),
                 profileStat("Reviews given", String.valueOf(reviews), "Tutor feedback"));
         activity.getStyleClass().add("learner-profile-activity");
 

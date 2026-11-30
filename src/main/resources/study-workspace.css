@@ -1,3 +1,5 @@
+.study-workspace .button, .study-workspace .toggle-button { -fx-background-color: white; -fx-border-color: #e1e1e1; -fx-border-radius: 11; -fx-background-radius: 11; -fx-padding: 8 12; -fx-text-fill: #fa414b; -fx-font-weight: bold; -fx-cursor: hand; }
+.study-workspace .button:hover, .study-workspace .toggle-button:hover { -fx-background-color: #fff0f0; }
 .study-workspace {
     -fx-background-color: #f8f6f4;
     -fx-font-family: "Nunito";
@@ -21,3 +23,6 @@
 .study-workspace .price { -fx-text-fill: #a52a3e; -fx-font-weight: bold; -fx-font-size: 18px; }
 .study-workspace .toggle-button:selected { -fx-background-color: #a52a3e; -fx-text-fill: white; }
 .study-workspace .expert-card .button { -fx-background-color: #fff0f1; -fx-text-fill: #a52a3e; }
+
+.study-workspace .primary-action, .study-workspace .toggle-button:selected { -fx-border-color: transparent; }
+.study-workspace .expert-card .button { -fx-border-color: #ffd3d8; }

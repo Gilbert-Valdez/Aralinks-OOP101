@@ -1,0 +1,19 @@
+/* Confirmation pop-ups (see Dialogs.java), matching the dashboard button style */
+.aralinks-dialog { -fx-background-color: white; -fx-font-family: "Nunito"; -fx-font-size: 14px; -fx-padding: 10 14; }
+.aralinks-dialog > .content.label { -fx-text-fill: #373341; -fx-font-weight: bold; -fx-padding: 10 6; -fx-wrap-text: true; }
+.aralinks-dialog > .button-bar > .container { -fx-padding: 6 0 2 0; }
+.aralinks-dialog .button {
+    -fx-background-color: white; -fx-border-color: #e1e1e1; -fx-border-radius: 11; -fx-background-radius: 11;
+    -fx-padding: 8 16; -fx-text-fill: #fa414b; -fx-font-weight: bold; -fx-cursor: hand;
+}
+.aralinks-dialog .button:hover { -fx-background-color: #fff0f0; }
+.aralinks-dialog .button:default { -fx-background-color: #f5424d; -fx-border-color: #f5424d; -fx-text-fill: white; }
+.aralinks-dialog .button:default:hover { -fx-background-color: #e3343f; -fx-border-color: #e3343f; }
+.aralinks-dialog .button:focused { -fx-border-color: #b93648; }
+
+/* Private session request form */
+.session-dialog .dialog-title { -fx-font-size: 19px; -fx-font-weight: bold; -fx-text-fill: #34313a; }
+.session-dialog .dialog-hint { -fx-font-size: 12px; -fx-text-fill: #786f74; }
+.session-dialog .dialog-label { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #675b61; }
+.session-dialog .combo-box, .session-dialog .text-area { -fx-background-color: #f7f6f6; -fx-background-radius: 9; -fx-border-color: #e2e2e2; -fx-border-radius: 9; }
+.session-dialog .text-area .content { -fx-background-color: #f7f6f6; -fx-background-radius: 9; }
