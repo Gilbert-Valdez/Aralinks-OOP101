@@ -15,5 +15,11 @@ public class Request {
  public Learner getLearner(){return learner;} public Tutor getTutor(){return tutor;} public Course getCourse(){return course;}
  public DayOfWeek getDay(){return day;} public LocalTime getStart(){return start;} public LocalTime getEnd(){return end;}
  public RequestStatus getStatus(){return status;}
- public String getDetails(){return course+" with "+tutor.getName()+" on "+day+" "+start+"-"+end+" ("+status+")";}
+ public String getMessage(){return message;}
+ /** e.g. "Java Programming with Ben Reyes · Mondays 10:00 AM–11:00 AM" */
+ public String getDetails(){
+  java.time.format.DateTimeFormatter time=java.time.format.DateTimeFormatter.ofPattern("h:mm a",java.util.Locale.ENGLISH);
+  String dayName=day.getDisplayName(java.time.format.TextStyle.FULL,java.util.Locale.ENGLISH);
+  return course+" with "+tutor.getName()+" · "+dayName+" "+time.format(start)+"–"+time.format(end);
+ }
 }

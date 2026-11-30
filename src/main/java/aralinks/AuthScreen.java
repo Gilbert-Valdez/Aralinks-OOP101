@@ -47,7 +47,11 @@ final class AuthScreen {
         demo.getStyleClass().add("demo-badge");
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        header.getChildren().addAll(spacer, demo);
+        Button newWindow = new Button("+ New login window");
+        newWindow.getStyleClass().add("auth-new-window");
+        newWindow.setOnAction(event -> openWindow(store, stage));
+        header.getChildren().addAll(spacer, newWindow, demo);
+        header.setSpacing(10);
         root.setTop(header);
 
         ImageView sparty = image("/mascot/sparty-waving.png", 185);
@@ -80,18 +84,23 @@ final class AuthScreen {
         return scene;
     }
 
-    private HBox tabs(boolean registering) {
-        Button login = new Button("LOG IN");
-        Button register = new Button("REGISTER");
-        login.getStyleClass().add(registering ? "auth-tab" : "auth-tab-active");
-        register.getStyleClass().add(registering ? "auth-tab-active" : "auth-tab");
-        login.setOnAction(event -> showLogin());
-        register.setOnAction(event -> showRegister());
-        login.setMaxWidth(Double.MAX_VALUE);
-        register.setMaxWidth(Double.MAX_VALUE);
-        HBox.setHgrow(login, Priority.ALWAYS);
-        HBox.setHgrow(register, Priority.ALWAYS);
-        return new HBox(8, login, register);
+    /** Card title shown where the LOG IN / REGISTER tabs used to be. */
+    private static Label heading(String text) {
+        Label heading = new Label(text);
+        heading.getStyleClass().add("auth-card-title");
+        return heading;
+    }
+
+    /** Bottom-of-card prompt that switches between logging in and registering. */
+    private HBox switchLink(String prompt, String action, Runnable onClick) {
+        Label question = new Label(prompt);
+        Button link = new Button(action);
+        link.getStyleClass().add("auth-link");
+        link.setOnAction(event -> onClick.run());
+        HBox row = new HBox(2, question, link);
+        row.setAlignment(Pos.CENTER);
+        row.getStyleClass().add("auth-switch");
+        return row;
     }
 
     private void showLogin() {
@@ -106,6 +115,10 @@ final class AuthScreen {
         submit.setDefaultButton(true);
         submit.setOnAction(event -> {
             User account = store.account(sr.getText().trim());
+            if (account != null && !account.isActive()) {
+                error.setText("This account has been deactivated. Contact the AraLinks admin.");
+                return;
+            }
             if (account == null || !account.login(password.getText()) || !account.getRole().equals(role.getValue())) {
                 error.setText("Check your SR code, password, and role.");
                 return;
@@ -133,8 +146,9 @@ final class AuthScreen {
             password.setText("demo123");
             role.setValue(user.getRole());
         });
-        VBox card = card(tabs(false), field("SR code", sr), field("Password", password),
-                field("Role", role), error, submit, field("Demo accounts", demoAccounts));
+        VBox card = card(heading("Log in"), field("SR code", sr), field("Password", password),
+                field("Role", role), error, submit, field("Demo accounts", demoAccounts),
+                switchLink("Don't have an account?", "Register", this::showRegister));
         formHost.getChildren().setAll(card);
     }
 
@@ -184,11 +198,33 @@ final class AuthScreen {
                 new LearnerDashboard(stage, scene, workspace, (Learner) account, store).open();
             }
         });
-        VBox card = card(tabs(true), field("Full name", name),
+        VBox card = card(heading("Create an account"), field("Full name", name),
                 new HBox(8, field("SR code", sr), field("I want to", role)),
                 field("University email", email), field("Password", password),
-                new HBox(8, field("Program", program), field("Year level", year)), error, submit);
+                new HBox(8, field("Program", program), field("Year level", year)), error, submit,
+                switchLink("Already have an account?", "Log in", this::showLogin));
         formHost.getChildren().setAll(card);
+    }
+
+    private static int windowCount = 1;
+
+    /**
+     * Opens another login window that shares the same in-memory store, so two accounts
+     * (e.g. a learner and a tutor) can be signed in side by side.
+     */
+    static void openWindow(DemoStore store, Stage owner) {
+        Stage window = new Stage();
+        window.getIcons().addAll(owner.getIcons());
+        window.setTitle("AraLinks · Window " + (++windowCount));
+        TutorDashboard dashboard = new TutorDashboard(window, null);
+        Scene login = new AuthScreen(window, new StudyWorkspace(), dashboard, store).scene();
+        dashboard.setWelcome(login);
+        window.setScene(login);
+        window.setWidth(owner.getWidth() > 0 && !owner.isMaximized() ? owner.getWidth() : 1000);
+        window.setHeight(owner.getHeight() > 0 && !owner.isMaximized() ? owner.getHeight() : 700);
+        window.setX(owner.getX() + 40);
+        window.setY(owner.getY() + 40);
+        window.show();
     }
 
     private static VBox card(Node... content) {

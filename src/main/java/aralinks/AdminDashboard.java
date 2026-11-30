@@ -2,7 +2,6 @@ package aralinks;
 
 import aralinks.users.*;
 import aralinks.model.enums.ClassStatus;
-import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
@@ -31,21 +30,32 @@ final class AdminDashboard {
         ImageView logo = new ImageView(getClass().getResource("/logo/aralinks-logo.png").toExternalForm());
         logo.setFitWidth(150);
         logo.setPreserveRatio(true);
-        nav.getChildren().addAll(logo, navButton("Users", "users", this::showUsers),
+        java.util.List<Button> pages = java.util.List.of(
+                navButton("Users", "users", this::showUsers),
                 navButton("Listings", "listings", this::showListings),
                 navButton("Records", "records", this::showRecords));
+        for (Button page : pages) {
+            var show = page.getOnAction();
+            page.setOnAction(event -> {
+                pages.forEach(other -> other.getStyleClass().remove("active"));
+                page.getStyleClass().add("active");
+                show.handle(event);
+            });
+        }
+        pages.get(0).getStyleClass().add("active");
+        nav.getChildren().add(logo);
+        nav.getChildren().addAll(pages);
         Region spacer = new Region();
         VBox.setVgrow(spacer, Priority.ALWAYS);
         Button reset = navButton("Reset demo", "reset", () -> {
-            Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION, "Reset all demo accounts and classes?");
-            if (confirmation.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK) {
+            if (Dialogs.confirm("Reset all demo accounts and classes?")) {
                 store.reset();
                 stage.setScene(welcome);
             }
         });
         Button logout = navButton("Log out", "logout", () -> stage.setScene(welcome));
-        reset.getStyleClass().add("footer-action");
-        logout.getStyleClass().add("footer-action");
+        reset.getStyleClass().addAll("footer-action", "reset-action");
+        logout.getStyleClass().addAll("footer-action", "logout-action");
         Label initials = new Label("AO");
         initials.getStyleClass().add("account-avatar");
         VBox account = new VBox(2, new Label(admin.getName()), new Label("ADMINISTRATOR"));
@@ -56,8 +66,15 @@ final class AdminDashboard {
         nav.getChildren().addAll(spacer, reset, logout, new Separator(), identity);
         shell.setLeft(nav);
         Button menu = button("Menu", () -> shell.setLeft(shell.getLeft() == null ? nav : null));
-        HBox mobileHeader = new HBox(menu);
-        mobileHeader.setPadding(new Insets(10, 16, 10, 16));
+        menu.setMaxWidth(Region.USE_PREF_SIZE);
+        menu.setGraphic(StudyWorkspace.icon("M3 6 H21 M3 12 H21 M3 18 H21"));
+        menu.getStyleClass().add("menu-button");
+        ImageView headerLogo = new ImageView(getClass().getResource("/logo/aralinks-logo.png").toExternalForm());
+        headerLogo.setFitWidth(110);
+        headerLogo.setPreserveRatio(true);
+        HBox mobileHeader = new HBox(12, menu, headerLogo);
+        mobileHeader.setAlignment(Pos.CENTER_LEFT);
+        mobileHeader.getStyleClass().add("mobile-header");
         shell.widthProperty().addListener((observable, oldWidth, width) -> {
             if (width.doubleValue() < 850) {
                 shell.setTop(mobileHeader);
@@ -123,8 +140,14 @@ final class AdminDashboard {
             row.getStyleClass().add("admin-row");
             if (user != admin) {
                 Button toggle = button(user.isActive() ? "Deactivate" : "Activate", () -> {
-                    admin.manageUser(user, !user.isActive());
+                    boolean deactivating = user.isActive();
+                    String effect = user instanceof Tutor
+                            ? " They won't be able to log in, and their classes will be hidden from Browse."
+                            : " They won't be able to log in.";
+                    if (deactivating && !Dialogs.confirm("Deactivate " + user.getName() + "?" + effect)) return;
+                    admin.manageUser(user, !deactivating);
                     showUsers();
+                    Notice.success(shell, user.getName() + (deactivating ? " is deactivated." : " can log in again."));
                 });
                 row.getChildren().add(toggle);
             }
@@ -154,9 +177,7 @@ final class AdminDashboard {
             row.getStyleClass().add("admin-row");
             if (listing.model().getStatus() != ClassStatus.CANCELLED) {
                 Button remove = button("Remove", () -> {
-                    Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
-                            "Remove " + listing.title() + " from Browse classes?");
-                    if (confirm.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK) {
+                    if (Dialogs.confirm("Remove " + listing.title() + " from Browse classes?")) {
                         admin.removeListing(listing.model());
                         showListings();
                     }
@@ -174,12 +195,12 @@ final class AdminDashboard {
         int learners = (int) store.users.stream().filter(user -> user instanceof Learner).count();
         long open = store.listings.stream().filter(listing ->
                 listing.model().getStatus() == ClassStatus.OPEN).count();
-        long complete = store.listings.stream().filter(listing ->
-                listing.model().getStatus() == ClassStatus.COMPLETED).count();
+        long complete = store.listings.stream()
+                .mapToLong(listing -> listing.model().getPastRuns().size()).sum();
         FlowPane metrics = new FlowPane(14, 14);
         metrics.getChildren().addAll(metric("Users", store.users.size()),
                 metric("Tutors", tutors), metric("Learners", learners),
-                metric("Open classes", open), metric("Completed", complete),
+                metric("Open classes", open), metric("Groups finished", complete),
                 metric("Pending requests", store.joinRequests.stream().filter(request ->
                         request.status == DemoStore.JoinStatus.PENDING).count()
                         + store.privateRequests.stream().filter(aralinks.model.Request::isPending).count()),

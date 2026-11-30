@@ -8,9 +8,17 @@
 .auth-card { -fx-padding: 24; -fx-background-color: white; -fx-background-radius: 18; -fx-border-color: #e7dfe0; -fx-border-radius: 18; }
 .auth-card .label { -fx-text-fill: #675b61; -fx-font-size: 12px; }
 .auth-card .text-field, .auth-card .password-field, .auth-card .combo-box { -fx-background-color: #f7f6f6; -fx-background-radius: 9; -fx-pref-height: 40; -fx-padding: 8 12; }
-.auth-card .button { -fx-background-radius: 10; -fx-padding: 10; -fx-cursor: hand; }
-.auth-card .auth-tab { -fx-background-color: white; -fx-text-fill: #e4384c; -fx-border-color: #eee4e5; -fx-border-radius: 10; }
-.auth-card .auth-tab-active, .auth-card .auth-primary { -fx-background-color: #f2464c; -fx-text-fill: white; -fx-font-weight: bold; }
-.auth-card .auth-link { -fx-background-color: transparent; -fx-text-fill: #b42d40; }
-.auth-card .auth-guest { -fx-background-color: #fff3f4; -fx-text-fill: #a52a3e; }
+.auth-card .button { -fx-background-color: white; -fx-border-color: #e1e1e1; -fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 10; -fx-text-fill: #fa414b; -fx-font-weight: bold; -fx-cursor: hand; }
+.auth-card .button:hover { -fx-background-color: #fff0f0; }
+.auth-card .auth-primary { -fx-background-color: #f2464c; -fx-border-color: transparent; -fx-text-fill: white; -fx-font-weight: bold; }
+.auth-card .auth-link { -fx-background-color: transparent; -fx-border-color: transparent; -fx-text-fill: #b42d40; }
+.auth-card .auth-guest { -fx-background-color: #fff3f4; -fx-border-color: #ffd3d8; -fx-text-fill: #a52a3e; }
 .auth-card .auth-error { -fx-text-fill: #b42339; }
+.auth-new-window { -fx-background-color: white; -fx-background-radius: 14; -fx-border-color: #f3c9cc; -fx-border-radius: 14; -fx-padding: 5 12; -fx-text-fill: #c4232c; -fx-font-size: 12px; -fx-font-weight: bold; -fx-cursor: hand; }
+.auth-new-window:hover { -fx-background-color: #fff0f0; }
+
+.auth-card .auth-card-title { -fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #34313a; }
+.auth-card .auth-switch { -fx-padding: 4 0 0 0; }
+.auth-card .auth-switch .label { -fx-font-size: 13px; }
+.auth-card .auth-switch .auth-link { -fx-padding: 4 6; -fx-font-size: 13px; -fx-underline: true; }
+.auth-card .auth-switch .auth-link:hover { -fx-background-color: transparent; -fx-text-fill: #8f1f31; }

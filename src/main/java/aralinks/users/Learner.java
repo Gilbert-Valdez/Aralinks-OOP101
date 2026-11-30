@@ -59,7 +59,7 @@ public class Learner extends User {
             throw new InvalidScheduleException("End time must be after the start time.");
         }
         if (!tutor.isAvailable(day, start, end)) {
-            throw new UnavailableScheduleException(tutor.getName() + " isn't available on " + day + " at " + start + ".");
+            throw new UnavailableScheduleException(tutor.getName() + " isn't available then. Pick a time inside their hours.");
         }
         for (Request r : requestsMade) {
             if (r.isPending() && r.getTutor() == tutor) {
@@ -86,9 +86,8 @@ public class Learner extends User {
 
     public Review rateClass(String reviewId, TutoringClass tutoringClass, int rating, String comment)
             throws InvalidRatingException {
-        if (tutoringClass == null || tutoringClass.getStatus() != ClassStatus.COMPLETED
-                || !tutoringClass.getParticipants().contains(this)) {
-            throw new IllegalStateException("You can only rate completed classes you joined.");
+        if (tutoringClass == null || !tutoringClass.hasAttended(this)) {
+            throw new IllegalStateException("You can rate a class after attending at least one of its meetings.");
         }
         return new Review(reviewId, tutoringClass, this, rating, comment);
     }
