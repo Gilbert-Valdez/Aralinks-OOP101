@@ -112,7 +112,6 @@
 .mascot-tip { -fx-alignment: center-left; }
 .mascot-tip .label { -fx-wrap-text: true; -fx-padding: 10; -fx-border-color: #e4e4e4; -fx-border-radius: 15; }
 .detail-main { -fx-pref-width: 840; }
-.detail-main > .label:nth-child(2) { -fx-font-size: 26px; -fx-font-weight: bold; }
 .detail-columns .panel { -fx-pref-width: 390; }
 .profile-summary { -fx-max-width: infinity; }
 .profile-columns > .panel { -fx-pref-width: 410; }
@@ -164,7 +163,6 @@
 .past-runs-title { -fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #8b7a80; -fx-padding: 8 0 0 0; }
 
 /* History: banner row per class (square photo + title and runs) */
-.history-banner { -fx-padding: 10 14 10 10; -fx-background-color: #fffafa; -fx-background-radius: 14; -fx-border-color: #f0e4e5; -fx-border-radius: 14; }
 .history-thumb { -fx-background-color: #f3eded; -fx-background-radius: 9; }
 .history-subject { -fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #b53448; }
 .history-title { -fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #252b33; }
@@ -177,5 +175,32 @@
 .end-session:hover { -fx-background-color: #1d2228; }
 
 /* Class photo headers on My Classes rows and Requests groups */
-.class-group-header { -fx-padding: 0 0 8 0; -fx-border-color: transparent transparent #f0e4e5 transparent; }
 .class-row .history-thumb { -fx-background-radius: 8; }
+
+/* Manage class: full-width hero banner */
+.class-hero { -fx-background-color: #3a2a33; -fx-background-radius: 20; }
+.class-hero-shade { -fx-background-color: linear-gradient(to right, rgba(28,20,26,0.85), rgba(28,20,26,0.35) 60%, rgba(28,20,26,0.05)); -fx-background-radius: 20; }
+.class-hero-category { -fx-text-fill: #fff0c7; -fx-font-size: 11px; -fx-font-weight: bold; }
+.class-hero-title { -fx-text-fill: white; -fx-font-size: 30px; -fx-font-weight: 900; }
+.class-hero-meta { -fx-text-fill: white; -fx-font-size: 14px; }
+.class-hero-chip { -fx-padding: 6 11; -fx-background-color: rgba(255,255,255,0.2); -fx-background-radius: 13; -fx-text-fill: white; -fx-font-size: 12px; -fx-font-weight: bold; }
+.class-hero-live { -fx-background-color: #f2464c; }
+
+/* Profile picture */
+.profile-photo-frame { -fx-cursor: hand; }
+.profile-photo { -fx-background-color: #ff9300; -fx-background-radius: 48; -fx-text-fill: white; -fx-font-size: 30px; -fx-font-weight: 900; }
+.profile-name { -fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #303039; }
+
+/* Class photo banners (History, Requests): text sits on a darkened photo */
+.history-banner, .class-group-header { -fx-background-color: #3a2a33; -fx-background-radius: 16; }
+.banner-shade { -fx-background-color: linear-gradient(to right, rgba(28,20,26,0.84), rgba(28,20,26,0.40) 65%, rgba(28,20,26,0.10)); -fx-background-radius: 16; }
+.history-banner .history-subject, .class-group-header .history-subject { -fx-text-fill: #fff0c7; }
+.history-banner .history-title, .class-group-header .history-title { -fx-text-fill: white; -fx-font-size: 19px; -fx-font-weight: 900; }
+.history-banner .history-rating { -fx-text-fill: #ffd54a; }
+.history-banner .history-run, .class-group-header .history-run { -fx-text-fill: rgba(255,255,255,0.88); }
+.class-row .history-thumb { -fx-background-color: transparent; }
+
+/* Empty states with Sparty — same soft red box as the learner side */
+.empty-state { -fx-padding: 24; -fx-background-color: #fffafa; -fx-background-radius: 18; -fx-border-color: #f3e6e8; -fx-border-radius: 18; -fx-border-style: segments(6, 5); }
+.empty-state-title { -fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #352e32; }
+.empty-state-hint { -fx-font-size: 12px; -fx-text-fill: #82777b; -fx-text-alignment: center; }

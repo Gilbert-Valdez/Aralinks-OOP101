@@ -160,3 +160,28 @@
 .attendance-log .attendance-absent { -fx-text-fill: #b42339; -fx-font-weight: bold; }
 .attendance-log .attendance-cancelled { -fx-text-fill: #9a9a9a; }
 .your-rating { -fx-font-weight: bold; -fx-text-fill: #8a6a00; }
+
+/* Profile picture */
+.profile-photo-frame { -fx-cursor: hand; }
+.learner-profile-photo-action { -fx-padding: 6 12; -fx-background-color: rgba(255,255,255,0.22); -fx-background-radius: 12; -fx-text-fill: white; -fx-font-size: 11px; -fx-font-weight: bold; -fx-cursor: hand; }
+.learner-profile-photo-action:hover { -fx-background-color: rgba(255,255,255,0.36); }
+
+/* Tutors page: rate filter button and its pop-up */
+.learner-content .rate-filter-button { -fx-background-color: #f8f7f7; -fx-background-radius: 9; -fx-border-color: transparent; -fx-padding: 10 14; -fx-text-fill: #373341; -fx-font-weight: bold; -fx-cursor: hand; }
+.learner-content .rate-filter-button:hover { -fx-background-color: #fff0f1; }
+.learner-content .rate-filter-button.active { -fx-background-color: #ffe5e8; -fx-text-fill: #ae2c40; }
+.rate-popup { -fx-padding: 16; -fx-background-color: white; -fx-background-radius: 14; -fx-border-color: #f0e2e4; -fx-border-radius: 14; -fx-effect: dropshadow(gaussian, rgba(60,20,30,0.18), 18, 0.15, 0, 6); }
+.rate-popup-title { -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #352e32; }
+.rate-popup-currency { -fx-font-weight: bold; -fx-text-fill: #82777b; }
+.rate-popup-input { -fx-background-color: #f8f7f7; -fx-background-radius: 9; -fx-padding: 8 10; -fx-font-size: 15px; -fx-font-weight: bold; }
+.rate-popup-input:focused { -fx-border-color: #ffa5a1; -fx-border-radius: 9; }
+.rate-popup-range { -fx-font-size: 11px; -fx-text-fill: #91868a; }
+.rate-popup-error { -fx-font-size: 11px; -fx-text-fill: #c4232c; }
+.rate-popup-reset { -fx-background-color: #fff0f1; -fx-background-radius: 9; -fx-text-fill: #a52a3e; -fx-font-weight: bold; -fx-cursor: hand; }
+.rate-popup .slider .thumb { -fx-background-color: #f2464c; }
+.rate-popup .slider .track { -fx-background-color: #f3dfe1; }
+
+/* Empty states with Sparty (My classes, Sessions) */
+.empty-state { -fx-padding: 24; -fx-background-color: #fffafa; -fx-background-radius: 18; -fx-border-color: #f3e6e8; -fx-border-radius: 18; -fx-border-style: segments(6, 5); }
+.empty-state-title { -fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #352e32; }
+.empty-state-hint { -fx-font-size: 12px; -fx-text-fill: #82777b; -fx-text-alignment: center; }

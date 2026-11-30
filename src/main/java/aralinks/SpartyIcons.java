@@ -24,4 +24,14 @@ final class SpartyIcons {
             throw new IllegalStateException("Cannot load " + resource, error);
         }
     }
+
+    /** A thin outline icon drawn from raw SVG path data, e.g. the hamburger menu. */
+    static SVGPath outline(String pathData) {
+        SVGPath icon = new SVGPath();
+        icon.setContent(pathData);
+        icon.setFill(Color.TRANSPARENT);
+        icon.setStroke(Color.web("#A52A3E"));
+        icon.setStrokeWidth(1.8);
+        return icon;
+    }
 }

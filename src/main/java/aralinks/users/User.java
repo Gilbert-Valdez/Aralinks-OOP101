@@ -10,6 +10,8 @@ public abstract class User {
     private final String userId, srCode;
     private String name, email, password, university;
     private boolean active = true;
+    /** file: URI of the profile picture the user uploaded; empty means show initials. */
+    private String photoUri = "";
 
 // protected for the same reason kasi abstract pa i2
     protected User(String userId, String srCode, String name, String email, String password, String university) {
@@ -24,7 +26,16 @@ public abstract class User {
     public boolean login(String password) { return active && this.password.equals(password); }
 
     public void updateProfile(String name, String email, String university) {
-        if (name == null || name.isBlank() || email == null || email.isBlank() || university == null || university.isBlank()) throw new IllegalArgumentException("Name, email, and university are required");         this.name = name; this.email = email; this.university = university;
+        if (isBlank(name) || isBlank(email) || isBlank(university)) {
+            throw new IllegalArgumentException("Name, email, and university are required");
+        }
+        this.name = name;
+        this.email = email;
+        this.university = university;
+    }
+
+    private static boolean isBlank(String text) {
+        return text == null || text.isBlank();
     }
 
     public abstract String getRole();
@@ -36,6 +47,8 @@ public abstract class User {
     public String getEmail()      { return email; }
     public String getUniversity() { return university; }
     public boolean isActive()     { return active; }
+    public String getPhotoUri()   { return photoUri; }
+    public void setPhotoUri(String photoUri) { this.photoUri = photoUri == null ? "" : photoUri.trim(); }
     void setActive(boolean active) { this.active = active; }
 }
 

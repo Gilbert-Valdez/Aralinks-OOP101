@@ -13,7 +13,6 @@ import java.util.*;
 
 final class AuthScreen {
     private final Stage stage;
-    private final StudyWorkspace workspace;
     private final TutorDashboard dashboard;
     private final DemoStore store;
     private final Map<String, User> accounts = new HashMap<>();
@@ -23,9 +22,8 @@ final class AuthScreen {
     private final StackPane formHost = new StackPane();
     private Scene scene;
 
-    AuthScreen(Stage stage, StudyWorkspace workspace, TutorDashboard dashboard, DemoStore store) {
+    AuthScreen(Stage stage, TutorDashboard dashboard, DemoStore store) {
         this.stage = stage;
-        this.workspace = workspace;
         this.dashboard = dashboard;
         this.store = store;
         store.users.forEach(user -> accounts.put(user.getSrCode(), user));
@@ -71,12 +69,29 @@ final class AuthScreen {
         VBox hero = new VBox(20, sparty, headline, description);
         hero.setAlignment(Pos.CENTER);
         hero.getStyleClass().add("auth-hero");
-        HBox body = new HBox(50, hero, formHost);
+        HBox body = new HBox(64, hero, formHost);
         body.setAlignment(Pos.CENTER);
         body.getStyleClass().add("auth-body");
         HBox.setHgrow(hero, Priority.ALWAYS);
         HBox.setHgrow(formHost, Priority.ALWAYS);
-        root.setCenter(body);
+        // Content is capped and centred, so a full-screen window doesn't spread it to the edges.
+        body.setMaxWidth(1180);
+        body.setMaxHeight(Region.USE_PREF_SIZE);
+        StackPane center = new StackPane(body);
+        ScrollPane scroller = new ScrollPane(center);
+        scroller.setFitToWidth(true);
+        scroller.setFitToHeight(true);
+        scroller.getStyleClass().add("auth-scroll");
+        root.setCenter(scroller);
+        // Responsive: wide screens get a bigger hero; narrow windows drop the hero so the form fits.
+        root.widthProperty().addListener((o, was, now) -> {
+            double width = now.doubleValue();
+            boolean wide = width >= 1280, narrow = width < 820;
+            root.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("wide"), wide);
+            hero.setVisible(!narrow);
+            hero.setManaged(!narrow);
+            sparty.setFitWidth(wide ? 240 : 185);
+        });
         root.getStyleClass().add("auth-root");
         scene = new Scene(root, 1000, 700);
         scene.getStylesheets().add(getClass().getResource("/auth-screen.css").toExternalForm());
@@ -128,7 +143,7 @@ final class AuthScreen {
                         years.getOrDefault(sr.getText().trim(), "2"));
                 dashboard.open();
             } else if (account instanceof Learner learner) {
-                new LearnerDashboard(stage, scene, workspace, learner, store).open();
+                new LearnerDashboard(stage, scene, learner, store).open();
             } else if (account instanceof Administrator admin) {
                 new AdminDashboard(stage, scene, store, admin).open();
             }
@@ -195,7 +210,7 @@ final class AuthScreen {
                 dashboard.useTutor(tutor, program.getText().trim(), year.getValue());
                 dashboard.open();
             } else {
-                new LearnerDashboard(stage, scene, workspace, (Learner) account, store).open();
+                new LearnerDashboard(stage, scene, (Learner) account, store).open();
             }
         });
         VBox card = card(heading("Create an account"), field("Full name", name),
@@ -216,8 +231,8 @@ final class AuthScreen {
         Stage window = new Stage();
         window.getIcons().addAll(owner.getIcons());
         window.setTitle("AraLinks · Window " + (++windowCount));
-        TutorDashboard dashboard = new TutorDashboard(window, null);
-        Scene login = new AuthScreen(window, new StudyWorkspace(), dashboard, store).scene();
+        TutorDashboard dashboard = new TutorDashboard(window);
+        Scene login = new AuthScreen(window, dashboard, store).scene();
         dashboard.setWelcome(login);
         window.setScene(login);
         window.setWidth(owner.getWidth() > 0 && !owner.isMaximized() ? owner.getWidth() : 1000);
@@ -230,7 +245,9 @@ final class AuthScreen {
     private static VBox card(Node... content) {
         VBox box = new VBox(12, content);
         box.getStyleClass().add("auth-card");
-        box.setMaxWidth(390);
+        box.setMaxWidth(400);
+        // Keep the card its natural height; otherwise it stretches to fill a maximized window.
+        box.setMaxHeight(Region.USE_PREF_SIZE);
         return box;
     }
     private static VBox field(String text, Control input) {
