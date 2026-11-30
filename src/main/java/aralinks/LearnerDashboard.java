@@ -1,18 +1,31 @@
 package aralinks;
 
+import java.awt.Desktop;
+import java.net.URI;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 import aralinks.exception.InvalidRatingException;
+import aralinks.model.ClassMeeting;
 import aralinks.model.Course;
 import aralinks.model.Review;
 import aralinks.model.TutoringClass;
+import aralinks.model.TutoringSession;
+import aralinks.model.enums.RequestStatus;
+import aralinks.model.enums.SessionStatus;
 import aralinks.users.Learner;
 import aralinks.users.Tutor;
+
+import javafx.animation.Animation;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -38,12 +51,13 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
+import javafx.stage.Popup;
 import javafx.stage.Stage;
+import javafx.util.Duration;
 
 final class LearnerDashboard {
     private final Stage stage;
     private final Scene welcome;
-    private final StudyWorkspace classes;
     private final Learner learner;
     private final DemoStore store;
     private final List<Tutor> tutors = new ArrayList<>();
@@ -61,10 +75,9 @@ final class LearnerDashboard {
     private Runnable lastPage = this::showClasses;
     private String lastPageName = "classes";
 
-    LearnerDashboard(Stage stage, Scene welcome, StudyWorkspace classes, Learner learner, DemoStore store) {
+    LearnerDashboard(Stage stage, Scene welcome, Learner learner, DemoStore store) {
         this.stage = stage;
         this.welcome = welcome;
-        this.classes = classes;
         this.learner = learner;
         this.store = store;
         addTutor("Ben Reyes", "BS Computer Science · Year 3", 200,
@@ -90,6 +103,12 @@ final class LearnerDashboard {
         }
         tutors.add(tutor);
         courses.add(course);
+    }
+
+    /** Sidebar row with the learner's picture; refreshed after they change their photo. */
+    private HBox accountRow;
+    private void refreshAccountAvatar() {
+        if (accountRow != null) accountRow.getChildren().set(0, Avatars.circle(learner, 40, "account-avatar"));
     }
 
     void open() {
@@ -127,18 +146,17 @@ final class LearnerDashboard {
         Button logout = navButton("Log out", "logout", () -> stage.setScene(welcome));
         reset.getStyleClass().addAll("footer-action", "reset-action");
         logout.getStyleClass().addAll("footer-action", "logout-action");
-        String[] names = learner.getName().split("\\s+");
-        Label initials = new Label(("" + names[0].charAt(0) + names[names.length - 1].charAt(0)).toUpperCase());
-        initials.getStyleClass().add("account-avatar");
+        StackPane initials = Avatars.circle(learner, 40, "account-avatar");
         VBox account = new VBox(2, new Label(learner.getName()), new Label("LEARNER"));
         account.getStyleClass().add("account-details");
         HBox identity = new HBox(12, initials, account);
+        accountRow = identity;
         identity.setAlignment(Pos.CENTER_LEFT);
         identity.getStyleClass().add("account-row");
         navigation.getChildren().addAll(spacer, reset, logout, new Separator(), identity);
         shell.setLeft(navigation);
         Button menu = new Button("Menu");
-        menu.setGraphic(StudyWorkspace.icon("M3 6 H21 M3 12 H21 M3 18 H21"));
+        menu.setGraphic(SpartyIcons.outline("M3 6 H21 M3 12 H21 M3 18 H21"));
         menu.getStyleClass().add("menu-button");
         menu.setOnAction(event -> shell.setLeft(shell.getLeft() == null ? navigation : null));
         ImageView headerLogo = new ImageView(getClass().getResource("/logo/aralinks-logo.png").toExternalForm());
@@ -203,26 +221,127 @@ final class LearnerDashboard {
         HBox tabs = new HBox(8, classesTab, tutorsTab);
         tabs.setAlignment(Pos.CENTER_RIGHT);
         query.setPromptText("Search tutors by name");
-        query.textProperty().addListener((observable, oldValue, value) -> refresh());
         subject.getItems().setAll("All courses", "Java programming", "Calculus I", "Architectural drafting");
         if (subject.getValue() == null) subject.setValue("All courses");
-        subject.setOnAction(event -> refresh());
-        rate.setShowTickLabels(false);
-        rate.valueProperty().addListener((observable, oldValue, value) -> {
-            rateLabel.setText("Up to PHP " + value.intValue() + "/hr");
-            refresh();
-        });
-        rateLabel.setText("Up to PHP " + (int) rate.getValue() + "/hr");
-        VBox priceFilter = new VBox(4, rateLabel, rate);
-        FlowPane filters = new FlowPane(12, 12, query, subject, priceFilter);
+        wireTutorFilters();
+        if (rateButton == null) rateButton = rateFilterButton();
+        FlowPane filters = new FlowPane(12, 12, query, subject, rateButton);
         filters.setAlignment(Pos.CENTER_LEFT);
         query.setPrefWidth(280);
-        VBox main = new VBox(18, title, subtitle, tabs, filters, results);
+        // Same header as Browse classes: title on the left, Classes/Tutors tabs level with it on the right.
+        VBox heading = new VBox(3, title, subtitle);
+        Region headingSpacer = new Region();
+        HBox.setHgrow(headingSpacer, Priority.ALWAYS);
+        HBox header = new HBox(12, heading, headingSpacer, tabs);
+        header.setAlignment(Pos.CENTER_LEFT);
+        VBox main = new VBox(18, header, filters, results);
         main.getStyleClass().add("learner-content");
         ScrollPane scroll = new ScrollPane(main);
         scroll.setFitToWidth(true);
         shell.setCenter(scroll);
         refresh();
+    }
+
+    /** The tutor filters are fields that outlive the page, so their listeners are attached only once. */
+    private boolean tutorFiltersWired;
+    private void wireTutorFilters() {
+        if (tutorFiltersWired) return;
+        tutorFiltersWired = true;
+        query.textProperty().addListener((observable, oldValue, value) -> refresh());
+        subject.setOnAction(event -> refresh());
+        rate.setShowTickLabels(false);
+        rate.setBlockIncrement(10);
+        rate.valueProperty().addListener((observable, oldValue, value) -> {
+            rateLabel.setText(rateText());
+            refresh();
+        });
+        rateLabel.setText(rateText());
+    }
+    private String rateText() {
+        return "Rate: up to PHP " + Math.round(rate.getValue()) + "/hr  ▾";
+    }
+
+    /** Built once and reused, because its pop-up stays bound to the shared rate slider. */
+    private Button rateButton;
+    /** "Rate" filter button; tapping it pops up a number field and slider that stay in sync. */
+    private Button rateFilterButton() {
+        Button button = new Button();
+        button.textProperty().bind(rateLabel.textProperty());
+        button.getStyleClass().add("rate-filter-button");
+
+        Label heading = new Label("Max hourly rate");
+        heading.getStyleClass().add("rate-popup-title");
+        Label currency = new Label("PHP");
+        currency.getStyleClass().add("rate-popup-currency");
+        TextField amount = new TextField(String.valueOf(Math.round(rate.getValue())));
+        amount.setPrefColumnCount(5);
+        amount.getStyleClass().add("rate-popup-input");
+        Label perHour = new Label("/ hr");
+        HBox inputRow = new HBox(8, currency, amount, perHour);
+        inputRow.setAlignment(Pos.CENTER_LEFT);
+        Slider slider = new Slider(rate.getMin(), rate.getMax(), rate.getValue());
+        slider.setBlockIncrement(10);
+        slider.setMajorTickUnit(50);
+        slider.setMinorTickCount(4);
+        slider.setSnapToTicks(true);
+        slider.valueProperty().bindBidirectional(rate.valueProperty());
+        Label range = new Label("PHP " + (int) rate.getMin() + " – " + (int) rate.getMax());
+        range.getStyleClass().add("rate-popup-range");
+        Label error = new Label();
+        error.getStyleClass().add("rate-popup-error");
+        error.setManaged(false);
+        // Slider → field
+        rate.valueProperty().addListener((o, was, now) -> {
+            if (!amount.isFocused()) amount.setText(String.valueOf(Math.round(now.doubleValue())));
+        });
+        // Field → slider (as they type; out-of-range numbers are clamped when they press Enter or leave)
+        Runnable commit = () -> {
+            String text = amount.getText().trim();
+            try {
+                double value = Math.max(rate.getMin(), Math.min(rate.getMax(), Double.parseDouble(text)));
+                rate.setValue(value);
+                amount.setText(String.valueOf(Math.round(value)));
+                error.setText(""); error.setManaged(false);
+            } catch (NumberFormatException notANumber) {
+                error.setText("Enter a number from " + (int) rate.getMin() + " to " + (int) rate.getMax() + ".");
+                error.setManaged(true);
+            }
+        };
+        amount.textProperty().addListener((o, was, now) -> {
+            try {
+                double value = Double.parseDouble(now.trim());
+                if (value >= rate.getMin() && value <= rate.getMax()) rate.setValue(value);
+            } catch (NumberFormatException ignored) { }
+        });
+        amount.setOnAction(event -> commit.run());
+        amount.focusedProperty().addListener((o, was, focused) -> { if (!focused) commit.run(); });
+        Button reset = new Button("Any rate");
+        reset.getStyleClass().add("rate-popup-reset");
+        reset.setOnAction(event -> {
+            rate.setValue(rate.getMax());
+            amount.setText(String.valueOf((int) rate.getMax()));
+        });
+
+        VBox box = new VBox(10, heading, inputRow, slider, range, error, reset);
+        box.getStyleClass().add("rate-popup");
+        box.getStylesheets().add(getClass().getResource("/learner-dashboard.css").toExternalForm());
+        box.setPrefWidth(260);
+        Popup popup = new Popup();
+        popup.setAutoHide(true);
+        popup.getContent().add(box);
+        popup.setOnHidden(event -> {
+            commit.run();
+            button.getStyleClass().remove("active");
+        });
+        button.setOnAction(event -> {
+            if (popup.isShowing()) { popup.hide(); return; }
+            var corner = button.localToScreen(0, button.getHeight() + 6);
+            popup.show(button, corner.getX(), corner.getY());
+            button.getStyleClass().add("active");
+            amount.requestFocus();
+            amount.selectAll();
+        });
+        return button;
     }
 
     private void refresh() {
@@ -615,7 +734,9 @@ final class LearnerDashboard {
         }
         content.getChildren().add(sectionTitle("Enrolled"));
         content.getChildren().add(joined.getChildren().isEmpty()
-                ? new Label("You're not in a class yet. Browse classes to find one.") : joined);
+                ? emptyState("/mascot/sparty-happy.png", "You're not in a class yet",
+                        "Browse group classes and send a request to join one.", "Browse classes", () -> goToPage(0))
+                : joined);
 
         VBox requests = new VBox(10);
         for (DemoStore.JoinRequest request : store.joinRequests) {
@@ -644,7 +765,7 @@ final class LearnerDashboard {
                     request.status == DemoStore.JoinStatus.PENDING, cancel, view));
         }
         for (var request : learner.getRequestsMade()) {
-            if (request.getStatus() == aralinks.model.enums.RequestStatus.CANCELLED) continue;
+            if (request.getStatus() == RequestStatus.CANCELLED) continue;
             boolean pending = request.isPending();
             String state = switch (request.getStatus()) {
                 case PENDING -> "Waiting for " + request.getTutor().getName();
@@ -666,10 +787,38 @@ final class LearnerDashboard {
         }
         content.getChildren().add(sectionTitle("Your requests"));
         content.getChildren().add(requests.getChildren().isEmpty()
-                ? new Label("Requests you send to tutors appear here.") : requests);
+                ? emptyState("/mascot/sparty-waving.png", "No requests yet",
+                        "Requests you send to tutors appear here.", null, null)
+                : requests);
         ScrollPane scroll = new ScrollPane(content);
         scroll.setFitToWidth(true);
         shell.setCenter(scroll);
+    }
+
+    /** Friendly empty state: Sparty, a short title, a hint and an optional button (same idea as the tutor side). */
+    private VBox emptyState(String mascot, String title, String hint, String actionText, Runnable action) {
+        ImageView sparty = new ImageView(new Image(getClass().getResource(mascot).toExternalForm()));
+        sparty.setFitWidth(96);
+        sparty.setPreserveRatio(true);
+        sparty.setSmooth(true);
+        Label heading = new Label(title);
+        heading.getStyleClass().add("empty-state-title");
+        Label text = new Label(hint);
+        text.getStyleClass().add("empty-state-hint");
+        text.setWrapText(true);
+        VBox box = new VBox(8, sparty, heading, text);
+        if (actionText != null) {
+            Button button = new Button(actionText);
+            button.getStyleClass().add("search-button");
+            button.setOnAction(event -> action.run());
+            VBox.setMargin(button, new Insets(6, 0, 0, 0));
+            box.getChildren().add(button);
+        }
+        box.setAlignment(Pos.CENTER);
+        box.setMinHeight(200);
+        box.setMaxWidth(Double.MAX_VALUE);
+        box.getStyleClass().add("empty-state");
+        return box;
     }
 
     private static Label sectionTitle(String text) {
@@ -713,7 +862,7 @@ final class LearnerDashboard {
         }
         // Upcoming private sessions sit with the classes and use the same join flow.
         for (var session : learner.getSessionHistory()) {
-            if (session.getStatus() == aralinks.model.enums.SessionStatus.SCHEDULED)
+            if (session.getStatus() == SessionStatus.SCHEDULED)
                 joinedClasses.getChildren().add(privateSessionCard(session));
         }
         if (!joinedClasses.getChildren().isEmpty()) {
@@ -727,7 +876,7 @@ final class LearnerDashboard {
             content.getChildren().add(past);
         }
         for (var session : learner.getSessionHistory()) {
-            if (session.getStatus() == aralinks.model.enums.SessionStatus.SCHEDULED) continue;
+            if (session.getStatus() == SessionStatus.SCHEDULED) continue;
             content.getChildren().add(privateSessionCard(session));
         }
         for (DemoStore.Listing listing : store.listings) {
@@ -750,7 +899,8 @@ final class LearnerDashboard {
             content.getChildren().add(row);
         }
         if (content.getChildren().size() == 2)
-            content.getChildren().add(new Label("Your sessions will appear here after a tutor accepts a request."));
+            content.getChildren().add(emptyState("/mascot/sparty-sleepy.png", "No sessions yet",
+                    "Your sessions will appear here after a tutor accepts a request.", "Find a tutor", this::showTutors));
         ScrollPane scroll = new ScrollPane(content);
         scroll.setFitToWidth(true);
         shell.setCenter(scroll);
@@ -763,8 +913,8 @@ final class LearnerDashboard {
      */
     private void watchLiveSessions(Node page) {
         String shown = liveSignature();
-        javafx.animation.Timeline watcher = new javafx.animation.Timeline();
-        watcher.getKeyFrames().add(new javafx.animation.KeyFrame(javafx.util.Duration.seconds(2), event -> {
+        Timeline watcher = new Timeline();
+        watcher.getKeyFrames().add(new KeyFrame(Duration.seconds(2), event -> {
             if (shell.getCenter() != page || shell.getScene() == null || shell.getScene().getWindow() == null
                     || !shell.getScene().getWindow().isShowing() || stage.getScene() != shell.getScene()) {
                 watcher.stop();
@@ -773,7 +923,7 @@ final class LearnerDashboard {
                 showSessions();
             }
         }));
-        watcher.setCycleCount(javafx.animation.Animation.INDEFINITE);
+        watcher.setCycleCount(Animation.INDEFINITE);
         watcher.play();
     }
 
@@ -790,7 +940,7 @@ final class LearnerDashboard {
     }
 
     /** Private session card: same layout and join buttons as a class card, plus its review once completed. */
-    private Node privateSessionCard(aralinks.model.TutoringSession session) {
+    private Node privateSessionCard(TutoringSession session) {
         var status = session.getStatus();
         boolean live = session.isLive();
         Label title = new Label("Private session · " + session.getCourse().getName());
@@ -805,17 +955,17 @@ final class LearnerDashboard {
         heading.setAlignment(Pos.CENTER_LEFT);
         Label tutorName = new Label("with " + session.getTutor().getName() + " · one-on-one");
         tutorName.getStyleClass().add("session-meta");
-        java.time.format.DateTimeFormatter day = java.time.format.DateTimeFormatter.ofPattern("EEE, MMM d", java.util.Locale.ENGLISH),
-                time = java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.ENGLISH);
+        DateTimeFormatter day = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.ENGLISH),
+                time = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH);
         String when = day.format(session.getDate()) + " · " + time.format(session.getStart()) + "–" + time.format(session.getEnd());
         Label schedule = new Label(live ? "●  Session in progress since " + time.format(session.getLiveSince()) + " · join now"
-                : (status == aralinks.model.enums.SessionStatus.SCHEDULED ? "◷  Scheduled: " : "◷  ") + when);
+                : (status == SessionStatus.SCHEDULED ? "◷  Scheduled: " : "◷  ") + when);
         schedule.getStyleClass().add("session-schedule");
         if (live) schedule.getStyleClass().add("session-live");
         Label where = new Label("◎  " + session.getPlatform() + " · ₱" + Math.round(session.computeCost()));
         where.getStyleClass().add("session-meta");
         VBox card = new VBox(8, heading, tutorName, schedule, where);
-        if (status == aralinks.model.enums.SessionStatus.SCHEDULED) {
+        if (status == SessionStatus.SCHEDULED) {
             Button videoCall = !live ? linkButton("Opens when the tutor starts the session", "", "")
                     : linkButton("Join video call ↗", session.getMeetingLink(), "No video call link yet");
             videoCall.getStyleClass().add("join-call");
@@ -824,7 +974,7 @@ final class LearnerDashboard {
             card.getChildren().add(new FlowPane(10, 10, videoCall, chat));
         }
         card.getStyleClass().addAll("detail-card", "class-access-card");
-        if (status == aralinks.model.enums.SessionStatus.COMPLETED) {
+        if (status == SessionStatus.COMPLETED) {
             Review review = store.reviews.stream().filter(item ->
                     item.getSession() == session && item.getAuthor() == learner).findFirst().orElse(null);
             card.getChildren().add(new Separator());
@@ -849,7 +999,7 @@ final class LearnerDashboard {
         tutorName.getStyleClass().add("session-meta");
 
         Label schedule = new Label(live
-                ? "●  Session in progress since " + java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.ENGLISH)
+                ? "●  Session in progress since " + DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)
                         .format(tutoringClass.getLiveSince()) + " · join now"
                 : "◷  Next meeting: " + tutoringClass.formatMeeting(tutoringClass.nextMeeting(LocalDate.now())));
         if (live) schedule.getStyleClass().add("session-live");
@@ -897,18 +1047,18 @@ final class LearnerDashboard {
      * The learner's own attendance, newest first, exactly as the tutor tagged it
      * (whether or not they pressed Join on their screen).
      */
-    private Node attendanceLog(List<aralinks.model.ClassMeeting> meetings) {
-        List<aralinks.model.ClassMeeting> held = meetings.stream()
-                .filter(aralinks.model.ClassMeeting::isDone).toList();
+    private Node attendanceLog(List<ClassMeeting> meetings) {
+        List<ClassMeeting> held = meetings.stream()
+                .filter(ClassMeeting::isDone).toList();
         long present = held.stream().filter(meeting -> meeting.wasPresent(learner)).count();
         Label summary = new Label(held.isEmpty() ? "Your attendance: no sessions held yet"
                 : "Your attendance: " + present + " of " + held.size() + (held.size() == 1 ? " session" : " sessions"));
         summary.getStyleClass().add("attendance-summary");
         VBox log = new VBox(4, summary);
-        java.time.format.DateTimeFormatter day = java.time.format.DateTimeFormatter.ofPattern("EEE, MMM d", java.util.Locale.ENGLISH);
-        List<aralinks.model.ClassMeeting> recent = new ArrayList<>(meetings);
-        java.util.Collections.reverse(recent);
-        for (aralinks.model.ClassMeeting meeting : recent.subList(0, Math.min(5, recent.size()))) {
+        DateTimeFormatter day = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.ENGLISH);
+        List<ClassMeeting> recent = new ArrayList<>(meetings);
+        Collections.reverse(recent);
+        for (ClassMeeting meeting : recent.subList(0, Math.min(5, recent.size()))) {
             boolean isPresent = meeting.wasPresent(learner);
             String state = !meeting.isDone() ? "Cancelled by tutor" : isPresent ? "✓  Present" : "✗  Absent";
             Label date = new Label(day.format(meeting.getDate()));
@@ -928,7 +1078,7 @@ final class LearnerDashboard {
         Button button = new Button(missing && !missingText.isEmpty() && !text.startsWith("No ") ? missingText : text);
         button.setDisable(missing);
         button.setOnAction(event -> {
-            try { java.awt.Desktop.getDesktop().browse(java.net.URI.create(link)); }
+            try { Desktop.getDesktop().browse(URI.create(link)); }
             catch (Exception error) { Notice.error(button, new IllegalStateException("Could not open the link.", error)); }
         });
         return button;
@@ -1023,12 +1173,34 @@ final class LearnerDashboard {
 
     private void showProfile() {
         showAside();
-        String[] nameParts = learner.getName().trim().split("\\s+");
-        String initials = nameParts.length > 1
-                ? ("" + nameParts[0].charAt(0) + nameParts[nameParts.length - 1].charAt(0)).toUpperCase()
-                : nameParts[0].substring(0, Math.min(2, nameParts[0].length())).toUpperCase();
-        Label avatar = new Label(initials);
-        avatar.getStyleClass().add("learner-profile-avatar");
+        // Round profile picture: click it (or "Upload photo") to pick an image; initials show until then.
+        StackPane avatar = Avatars.circle(learner, 88, "learner-profile-avatar");
+        avatar.getStyleClass().add("profile-photo-frame");
+        Runnable pickPhoto = () -> {
+            try {
+                if (Avatars.choosePhoto(stage, learner)) {
+                    refreshAccountAvatar();
+                    showProfile();
+                    Notice.success(shell, "Profile picture updated.");
+                }
+            } catch (RuntimeException error) { Notice.error(shell, error); }
+        };
+        avatar.setOnMouseClicked(event -> pickPhoto.run());
+        Button upload = new Button(learner.getPhotoUri().isEmpty() ? "Upload photo" : "Change photo");
+        upload.getStyleClass().add("learner-profile-photo-action");
+        upload.setOnAction(event -> pickPhoto.run());
+        HBox photoActions = new HBox(8, upload);
+        if (!learner.getPhotoUri().isEmpty()) {
+            Button removePhoto = new Button("Remove");
+            removePhoto.getStyleClass().add("learner-profile-photo-action");
+            removePhoto.setOnAction(event -> {
+                learner.setPhotoUri("");
+                refreshAccountAvatar();
+                showProfile();
+                Notice.success(shell, "Profile picture removed.");
+            });
+            photoActions.getChildren().add(removePhoto);
+        }
         Label name = new Label(learner.getName());
         name.getStyleClass().add("learner-profile-name");
         Label role = new Label("LEARNER");
@@ -1037,7 +1209,7 @@ final class LearnerDashboard {
         welcome.getStyleClass().add("learner-profile-welcome");
         Label program = new Label(learner.getProgram() + "  ·  Year " + learner.getYearLevel());
         program.getStyleClass().add("learner-profile-program");
-        VBox identity = new VBox(9, role, name, welcome, program);
+        VBox identity = new VBox(9, role, name, welcome, program, photoActions);
         Button browse = new Button("Explore classes");
         browse.getStyleClass().add("learner-profile-action");
         browse.setOnAction(event -> showClasses());
@@ -1072,7 +1244,7 @@ final class LearnerDashboard {
                 .flatMap(listing -> listing.model().getAllMeetings().stream())
                 .filter(meeting -> meeting.isDone() && meeting.getAttendees().contains(learner)).count();
         long completedSessions = learner.getSessionHistory().stream()
-                .filter(session -> session.getStatus() == aralinks.model.enums.SessionStatus.COMPLETED).count();
+                .filter(session -> session.getStatus() == SessionStatus.COMPLETED).count();
         long reviews = store.reviews.stream().filter(review -> review.getAuthor() == learner).count();
         HBox activity = new HBox(12,
                 profileStat("Classes joined", String.valueOf(joinedClasses), "Your learning groups"),

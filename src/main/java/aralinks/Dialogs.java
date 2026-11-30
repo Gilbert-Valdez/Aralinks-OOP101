@@ -110,7 +110,10 @@ final class Dialogs {
         Runnable refreshCost = () -> cost.setText(length.getValue() == null ? ""
                 : "Estimated cost: ₱" + Math.round(tutor.getHourlyRate() * length.getValue() / 60.0));
         day.valueProperty().addListener((o, a, b) -> refreshTimes.run());
-        length.valueProperty().addListener((o, a, b) -> { refreshTimes.run(); refreshCost.run(); });
+        length.valueProperty().addListener((observable, oldValue, newValue) -> {
+            refreshTimes.run();
+            refreshCost.run();
+        });
         day.setValue(hours.get(0));
         refreshCost.run();
 

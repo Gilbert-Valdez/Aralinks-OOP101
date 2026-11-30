@@ -67,7 +67,7 @@ final class AdminDashboard {
         shell.setLeft(nav);
         Button menu = button("Menu", () -> shell.setLeft(shell.getLeft() == null ? nav : null));
         menu.setMaxWidth(Region.USE_PREF_SIZE);
-        menu.setGraphic(StudyWorkspace.icon("M3 6 H21 M3 12 H21 M3 18 H21"));
+        menu.setGraphic(SpartyIcons.outline("M3 6 H21 M3 12 H21 M3 18 H21"));
         menu.getStyleClass().add("menu-button");
         ImageView headerLogo = new ImageView(getClass().getResource("/logo/aralinks-logo.png").toExternalForm());
         headerLogo.setFitWidth(110);
