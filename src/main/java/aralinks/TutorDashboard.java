@@ -899,11 +899,12 @@ final class TutorDashboard {
     private static String endClassMessage(DemoStore.Listing listing) {
         TutoringClass model = listing.model();
         List<Learner> students = model.getParticipants();
-        String meetings = plural(model.getMeetingsDone(), "meeting");
+        int held = model.getMeetingsDone();
         String start = "End " + listing.title() + " for this group? ";
         if (students.isEmpty()) {
-            return start + "No students are enrolled right now. This group's " + meetings
-                    + " will move to History, and the class stays open for new students.";
+            String history = held == 0 ? "No meetings were held, so the class just starts fresh"
+                    : "This group's " + plural(held, "meeting") + " will move to History, and the class stays open";
+            return start + "No students are enrolled right now. " + history + " for new students.";
         }
         if (students.size() == 1) {
             String name = students.get(0).getName();
