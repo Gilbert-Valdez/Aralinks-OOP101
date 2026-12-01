@@ -38,6 +38,7 @@ import java.util.*;
 /** The tutor's side of the app: My Classes, Requests, History and Profile. */
 final class TutorDashboard {
     private static final String FACE_TO_FACE = "Face-to-face";
+    private static final String OTHER_SUBJECT = "Other…";
     private static final List<String> DAY_NAMES = List.of("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun");
     private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH);
 
@@ -56,7 +57,6 @@ final class TutorDashboard {
 
     private final Stage stage;
     private final BorderPane shell = new BorderPane();
-    private final List<String> subjects = DemoStore.subjects();
     private Scene welcome;
     private DemoStore store;
 
@@ -598,8 +598,14 @@ final class TutorDashboard {
     private VBox createClassForm() {
         TextField title = new TextField();
         title.setPromptText("e.g. Java Basics");
-        ComboBox<String> subject = choice(subjects, null);
+        ComboBox<String> subject = choice(store.subjects(), null);
+        subject.getItems().add(OTHER_SUBJECT);
         subject.setPromptText("Select subject");
+        TextField newSubject = new TextField();
+        newSubject.setPromptText("e.g. Discrete Math");
+        VBox newSubjectField = field("New subject name", newSubject);
+        newSubjectField.managedProperty().bind(newSubjectField.visibleProperty());
+        newSubjectField.visibleProperty().bind(subject.valueProperty().isEqualTo(OTHER_SUBJECT));
 
         FlowPane days = new FlowPane(4, 4);
         List<ToggleButton> dayButtons = new ArrayList<>();
@@ -643,16 +649,20 @@ final class TutorDashboard {
             if (!to.isAfter(from)) {
                 throw new IllegalArgumentException("End time must follow start time.");
             }
-            Course course = store.course(subject.getValue());
+            // The subject is only added once everything else is valid, so a failed try leaves nothing behind.
+            boolean isNew = OTHER_SUBJECT.equals(subject.getValue());
+            String subjectName = isNew ? store.cleanSubject(newSubject.getText()) : subject.getValue();
+            Course course = store.course(subjectName);
             TutoringClass group = new TutoringClass(UUID.randomUUID().toString(), tutor, course,
                     seats.getValue(), price(rate));
             applyLocation(group, platform.getValue(), link.getText(), chat.getText());
             group.setSchedule(selectedDays.stream().map(TutorDashboard::dayOf).toList(), from, to);
 
             String name = title.getText().trim();
+            if (isNew) store.addSubject(newSubject.getText());
             tutor.addCourse(course); // so learners can also find this tutor under Find a tutor
             store.listings.add(new DemoStore.Listing(name, course, tutor, platform.getValue(), group,
-                    DemoStore.bannerKey(subject.getValue())));
+                    DemoStore.bannerKey(subjectName)));
             show(0);
             Notice.success(shell, "“" + name + "” is live. Learners can find it in Browse classes.");
         });
@@ -661,6 +671,7 @@ final class TutorDashboard {
         VBox form = card("Create a class",
                 field("Class title", title),
                 field("Subject", subject),
+                newSubjectField,
                 field("Schedule", days),
                 times,
                 capacity,
@@ -1314,6 +1325,8 @@ final class TutorDashboard {
             banner.widthProperty().addListener((o, a, b) -> cover.run());
             banner.heightProperty().addListener((o, a, b) -> cover.run());
             banner.getChildren().add(art);
+        } else {
+            banner.getChildren().add(plainBanner());
         }
         Rectangle clip = new Rectangle();
         clip.setArcWidth(radius);
@@ -1341,8 +1354,22 @@ final class TutorDashboard {
         frame.setMinSize(width, height);
         frame.setMaxSize(width, height);
         frame.getStyleClass().add("history-thumb");
+        if (url == null) {
+            view.setClip(null);
+            Region plain = plainBanner();
+            plain.setClip(clip);
+            frame.getChildren().setAll(plain);
+        }
         return frame;
     }
+
+    /** The brand-colored background shown when a subject has no photo. */
+    private static Region plainBanner() {
+        Region plain = new Region();
+        plain.getStyleClass().add("plain-banner");
+        return plain;
+    }
+
     /** Crops the photo (centred) to the w×h shape and scales it to fill exactly that size. */
     private static void fitCover(ImageView view, Image photo, double w, double h) {
         if (w <= 0 || h <= 0) return;
@@ -1598,7 +1625,7 @@ final class TutorDashboard {
             courses.getChildren().add(row);
         }
 
-        ComboBox<String> subject = choice(subjects, subjects.get(0));
+        ComboBox<String> subject = choice(store.subjects(), store.subjects().get(0));
         Button add = action("Add course", () -> {
             String name = subject.getValue();
             tutor.addCourse(store.course(name));

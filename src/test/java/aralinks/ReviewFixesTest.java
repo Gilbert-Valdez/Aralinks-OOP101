@@ -126,7 +126,7 @@ class ReviewFixesTest {
         DemoStore store = new DemoStore();
         assertSame(store.course("Java Programming"), store.course("Java Programming"));
         for (DemoStore.Listing listing : store.listings) {
-            assertTrue(DemoStore.subjects().contains(listing.course().getName()));
+            assertTrue(store.subjects().contains(listing.course().getName()));
             assertTrue(listing.tutor().teaches(listing.course()));
         }
         assertEquals("physics", DemoStore.bannerKey("Physics for Engineers"));
