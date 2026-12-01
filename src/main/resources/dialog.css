@@ -1,5 +1,6 @@
 /* Confirmation pop-ups (see Dialogs.java), matching the dashboard button style */
 .aralinks-dialog { -fx-background-color: white; -fx-font-family: "Nunito"; -fx-font-size: 14px; -fx-padding: 10 14; }
+.aralinks-dialog .dialog-message { -fx-text-fill: #373341; -fx-font-weight: bold; -fx-padding: 10 6; }
 .aralinks-dialog > .content.label { -fx-text-fill: #373341; -fx-font-weight: bold; -fx-padding: 10 6; -fx-wrap-text: true; }
 .aralinks-dialog > .button-bar > .container { -fx-padding: 6 0 2 0; }
 .aralinks-dialog .button {

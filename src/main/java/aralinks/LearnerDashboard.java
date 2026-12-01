@@ -560,7 +560,7 @@ final class LearnerDashboard {
         long reviewCount = reviewCount(listing.tutor());
         double averageRating = listing.tutor().computeAverageRating(store.reviews);
         String ratingSummary = reviewCount == 0 ? "No ratings yet"
-                : String.format("★ %.1f · %d reviews", averageRating, reviewCount);
+                : String.format("★ %.1f · %s", averageRating, plural(reviewCount, "review"));
         ImageView art = new ImageView(loadBannerImage(listing.bannerKey(), 560, 280));
         art.setPreserveRatio(false);
         art.setFitWidth(560);
@@ -801,6 +801,12 @@ final class LearnerDashboard {
         return box;
     }
 
+    /** "1 review", "2 reviews", "1 class", "3 classes". */
+    private static String plural(long count, String word) {
+        String many = word.endsWith("s") ? word + "es" : word + "s";
+        return count + " " + (count == 1 ? word : many);
+    }
+
     private static Label sectionTitle(String text) {
         Label label = new Label(text);
         label.getStyleClass().add("session-section-title");
@@ -868,8 +874,8 @@ final class LearnerDashboard {
             int held = run.getMeetingsDone();
             Label finishedTitle = new Label(listing.title() + " · " + listing.tutor().getName());
             finishedTitle.getStyleClass().add("session-title");
-            VBox row = new VBox(10, finishedTitle, new Label("Finished after " + held
-                    + (held == 1 ? " meeting" : " meetings")), attendanceLog(run.getMeetings()));
+            VBox row = new VBox(10, finishedTitle, new Label(held == 0 ? "Ended before any meetings were held"
+                    : "Finished after " + plural(held, "meeting")), attendanceLog(run.getMeetings()));
             Review review = store.reviews.stream().filter(item ->
                     item.getTutoringClass() == tutoringClass && item.getAuthor() == learner)
                     .findFirst().orElse(null);
@@ -1328,7 +1334,7 @@ final class LearnerDashboard {
                     next.getChildren().addAll(nextTitle, new Label(listing.schedule()), open);
                 },
                         () -> next.getChildren().add(new Label("Join a class to see it here.")));
-        Label counters = new Label("✦ " + joined + " classes    " + xp + " XP");
+        Label counters = new Label("✦ " + plural(joined, "class") + "    " + xp + " XP");
         counters.getStyleClass().add("aside-counters");
         ImageView mascot = new ImageView(getClass().getResource("/mascot/sparty-happy.png").toExternalForm());
         mascot.setFitWidth(62);
