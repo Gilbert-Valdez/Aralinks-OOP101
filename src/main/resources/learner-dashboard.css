@@ -9,7 +9,7 @@
 .learner-sidebar .reset-action:hover { -fx-background-color: #fff0e7; }
 .learner-sidebar .logout-action:hover { -fx-background-color: #ffe5e8; -fx-text-fill: #ae293e; }
 .account-row { -fx-padding: 12 4 2 4; }
-.account-avatar { -fx-background-color: #f2464c; -fx-background-radius: 50; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 10; -fx-min-width: 40; -fx-alignment: center; }
+.account-avatar { -fx-background-color: #f2464c; -fx-background-radius: 50; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 0; -fx-min-width: 40; -fx-alignment: center; }
 .account-details .label:first-child { -fx-font-size: 13px; -fx-font-weight: bold; -fx-wrap-text: true; }
 .account-details .label:last-child { -fx-font-size: 11px; -fx-text-fill: #8f8588; }
 .learner-content .active { -fx-background-color: #ffe5e8; -fx-text-fill: #ae2c40; }
@@ -21,13 +21,13 @@
 .learner-content .button { -fx-background-radius: 9; -fx-padding: 9 14; }
 .learner-content .search-button { -fx-background-color: #f2464c; -fx-text-fill: white; -fx-font-size: 13px; -fx-font-weight: bold; -fx-padding: 11 18; -fx-background-radius: 13; -fx-effect: dropshadow(gaussian, #c92a39, 0, 0, 0, 4); }
 .tutor-card { -fx-background-color: white; -fx-border-color: #e7e0e2; -fx-border-radius: 18; -fx-background-radius: 18; -fx-padding: 20; -fx-pref-width: 270; -fx-min-width: 270; -fx-max-width: 270; -fx-min-height: 285; }
-.tutor-avatar { -fx-background-color: #f2464c; -fx-background-radius: 22; -fx-padding: 10; -fx-text-fill: white; -fx-font-weight: bold; }
+.tutor-avatar { -fx-background-color: #f2464c; -fx-background-radius: 22; -fx-min-width: 42; -fx-min-height: 42; -fx-alignment: center; -fx-text-fill: white; -fx-font-weight: bold; }
 .tutor-name { -fx-font-size: 17px; -fx-font-weight: bold; }
 .subject-chip { -fx-background-color: #fff0f1; -fx-background-radius: 9; -fx-text-fill: #a52a3e; -fx-padding: 5 9; }
 .tutor-price { -fx-font-size: 17px; -fx-font-weight: bold; }
 .tutor-card .request-button { -fx-background-color: #f2464c; -fx-text-fill: white; -fx-font-weight: bold; }
 .listing-card, .detail-card { -fx-background-color: white; -fx-border-color: #e5e5e5; -fx-border-radius: 20; -fx-background-radius: 20; }
-.listing-card { -fx-pref-width: 270; -fx-min-width: 270; -fx-max-width: 270; -fx-min-height: 310; -fx-pref-height: 310; -fx-effect: dropshadow(gaussian, #dddddd, 0, 0, 0, 4); }
+.listing-card { -fx-pref-width: 270; -fx-min-width: 270; -fx-max-width: 270; -fx-min-height: 310; -fx-effect: dropshadow(gaussian, #dddddd, 0, 0, 0, 4); }
 .detail-card { -fx-padding: 16; }
 .listing-card .button, .detail-card .request-button, .search-button { -fx-background-color: #f2464c; -fx-text-fill: white; -fx-font-weight: bold; }
 .listing-card .button { -fx-font-size: 11px; -fx-padding: 8 12; -fx-effect: dropshadow(gaussian, #c92a39, 0, 0, 0, 3); }
@@ -36,7 +36,7 @@
 .listing-banner .label { -fx-text-fill: white; -fx-font-weight: bold; }
 .listing-banner .listing-title { -fx-font-size: 16px; -fx-font-weight: bold; }
 .listing-banner .label { -fx-font-size: 11px; }
-.listing-body { -fx-padding: 25 14 14 14; -fx-min-height: 173; -fx-pref-height: 173; }
+.listing-body { -fx-padding: 25 14 14 14; -fx-min-height: 173; }
 .listing-body .label { -fx-font-size: 12px; -fx-text-fill: #70686e; }
 .listing-body .rating-label { -fx-text-fill: #e9a000; -fx-font-weight: bold; }
 .rating-stars .toggle-button { -fx-background-color: transparent; -fx-text-fill: #aaa; -fx-font-size: 24px; -fx-padding: 2 5; }

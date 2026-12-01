@@ -163,7 +163,8 @@ public class TutoringClass {
         List<String> dayNames = days.stream()
                 .map(day -> day.getDisplayName(TextStyle.SHORT, Locale.ENGLISH))
                 .toList();
-        return String.join(", ", dayNames) + " · " + TIME.format(startTime) + "–" + TIME.format(endTime);
+        boolean everyDay = days.size() == DayOfWeek.values().length;
+        return (everyDay ? "Daily" : String.join(", ", dayNames)) + " · " + TIME.format(startTime) + "–" + TIME.format(endTime);
     }
 
     /** e.g. "Wed, Dec 2 · 3:00 PM–5:00 PM" */

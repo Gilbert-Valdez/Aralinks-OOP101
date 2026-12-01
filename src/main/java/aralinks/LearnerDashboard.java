@@ -2,6 +2,7 @@ package aralinks;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -399,7 +400,7 @@ final class LearnerDashboard {
                         || (!"Subject: All".equals(subjectFilter.getValue())
                         && !listing.course().getName().equals(subjectFilter.getValue()))
                         || (!"Day: Any".equals(dayFilter.getValue())
-                        && !listing.schedule().contains(dayFilter.getValue()))) continue;
+                        && !meetsOn(listing, dayFilter.getValue()))) continue;
                 cards.getChildren().add(classCard(listing));
             }
             if (cards.getChildren().isEmpty()) cards.getChildren().add(new Label("No classes match these filters."));
@@ -444,6 +445,12 @@ final class LearnerDashboard {
         return grid;
     }
 
+    /** Whether a class meets on a day, given its short name ("Mon"). */
+    private static boolean meetsOn(DemoStore.Listing listing, String shortDay) {
+        return listing.model().getDays().stream().anyMatch(day ->
+                day.getDisplayName(TextStyle.SHORT, Locale.ENGLISH).equals(shortDay));
+    }
+
     private Node classCard(DemoStore.Listing listing) {
         Label title = new Label(listing.title());
         title.setWrapText(true);
@@ -467,6 +474,7 @@ final class LearnerDashboard {
         schedule.setGraphic(SpartyIcons.load("calendar"));
         schedule.setGraphicTextGap(6);
         schedule.setWrapText(true);
+        schedule.setMinHeight(Region.USE_PREF_SIZE);
         Label fee = new Label("₱" + (int) listing.model().getRate()
                 + " per tutee · " + listing.platform());
         fee.setGraphic(SpartyIcons.load("fee"));
@@ -1010,7 +1018,7 @@ final class LearnerDashboard {
         if (live) schedule.getStyleClass().add("session-live");
         schedule.getStyleClass().add("session-schedule");
         String daysOnly = listing.schedule().split(" · ")[0];
-        Label progress = new Label("Meets every " + daysOnly + " · "
+        Label progress = new Label((daysOnly.equals("Daily") ? "Meets daily" : "Meets every " + daysOnly) + " · "
                 + held + (held == 1 ? " meeting" : " meetings") + " done");
         progress.getStyleClass().add("session-meta");
         boolean inPerson = !tutoringClass.getAddress().isBlank();
@@ -1101,6 +1109,7 @@ final class LearnerDashboard {
         mine.getStyleClass().add("your-rating");
         mine.setWrapText(true);
         Button change = new Button("Change rating");
+        change.setMinWidth(Region.USE_PREF_SIZE);
         HBox line = new HBox(10, mine, change);
         line.setAlignment(Pos.CENTER_LEFT);
         change.setOnAction(event -> {
@@ -1324,8 +1333,13 @@ final class LearnerDashboard {
         ProgressBar levelProgress = new ProgressBar(Math.min(xp, 100) / 100.0);
         levelProgress.setMaxWidth(Double.MAX_VALUE);
         levelProgress.getStyleClass().add("level-bar");
-        Label level = new Label("Level 1                         " + Math.min(xp, 100) + "/100 to Level 2");
-        level.getStyleClass().add("aside-muted");
+        Label levelName = new Label("Level 1");
+        levelName.getStyleClass().add("aside-muted");
+        Label levelNext = new Label(Math.min(xp, 100) + "/100 to Level 2");
+        levelNext.getStyleClass().add("aside-muted");
+        Region levelGap = new Region();
+        HBox.setHgrow(levelGap, Priority.ALWAYS);
+        HBox level = new HBox(levelName, levelGap, levelNext);
         VBox goal = new VBox(10, goalHeader, progress, level, levelProgress);
         goal.getStyleClass().add("learner-aside-card");
         VBox next = new VBox(10, new Label("UP NEXT"));

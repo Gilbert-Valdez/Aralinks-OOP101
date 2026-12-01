@@ -124,6 +124,9 @@ class TutoringFlowTest {
         TutoringClass tutoringClass = new TutoringClass("C", tutor(250), new Course("CS104", "OOP", "CS", "Group"), 5, 150);
         tutoringClass.setSchedule(List.of(DayOfWeek.WEDNESDAY, DayOfWeek.MONDAY), LocalTime.of(15, 0), LocalTime.of(17, 0));
         assertEquals("Mon, Wed · 3:00 PM–5:00 PM", tutoringClass.getScheduleText());
+        tutoringClass.setSchedule(List.of(DayOfWeek.values()), LocalTime.of(15, 0), LocalTime.of(17, 0));
+        assertEquals("Daily · 3:00 PM–5:00 PM", tutoringClass.getScheduleText());
+        tutoringClass.setSchedule(List.of(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY), LocalTime.of(15, 0), LocalTime.of(17, 0));
 
         assertThrows(IllegalArgumentException.class,
                 () -> tutoringClass.setSchedule(List.of(), LocalTime.of(9, 0), LocalTime.of(10, 0)));
