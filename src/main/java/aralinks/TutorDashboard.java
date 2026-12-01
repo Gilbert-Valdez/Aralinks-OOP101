@@ -56,16 +56,12 @@ final class TutorDashboard {
 
     private final Stage stage;
     private final BorderPane shell = new BorderPane();
-    private final List<String> subjects = List.of("Java Programming", "Mathematics", "Data Structures", "Physics");
+    private final List<String> subjects = DemoStore.subjects();
     private Scene welcome;
     private DemoStore store;
 
-    // The signed-in tutor and the profile details the model doesn't store
+    // The signed-in tutor; their program, year, bio and mode live on the Tutor object itself.
     private Tutor tutor;
-    private String program;
-    private String bio;
-    private String year;
-    private String mode = FACE_TO_FACE;
 
     // Page state
     private Pane classColumns;
@@ -90,11 +86,8 @@ final class TutorDashboard {
         this.store = store;
     }
 
-    void useTutor(Tutor account, String program, String year) {
+    void useTutor(Tutor account) {
         this.tutor = account;
-        this.program = program;
-        this.year = year;
-        this.bio = account.getBio();
     }
 
     void open() {
@@ -237,11 +230,7 @@ final class TutorDashboard {
     }
 
     private static void openLink(String link) {
-        try {
-            java.awt.Desktop.getDesktop().browse(java.net.URI.create(link));
-        } catch (Exception error) {
-            throw new IllegalStateException("Could not open the link.", error);
-        }
+        App.openLink(link);
     }
 
     // =====================================================================
@@ -391,15 +380,17 @@ final class TutorDashboard {
         int reviewCount = (int) store.reviews.stream().filter(review -> review.getTutor() == tutor).count();
         String rating = reviewCount == 0 ? "—" : String.format("%.1f", tutor.computeAverageRating(store.reviews));
 
-        int xp = 520 + completed * 10;
-        int goalXp = Math.min(30 + completed * 10, 50);
-        int levelProgress = (xp - 500) % 100;
-        Label stats = new Label("🔥 12    ⚡ " + xp + "    ★ " + rating);
+        // XP comes from real activity: 10 per meeting held or private session completed, 5 per review received.
+        long sessionsDone = tutor.getSessions().stream()
+                .filter(session -> session.getStatus() == SessionStatus.COMPLETED).count();
+        int xp = (int) (completed * 10 + sessionsDone * 10 + reviewCount * 5);
+        int level = xp / 100 + 1;
+        int levelProgress = xp % 100;
+        Label stats = new Label("⚡ " + xp + " XP    ★ " + rating);
         stats.getStyleClass().add("stats");
-        VBox goal = card("Daily goal",
-                new Label(goalXp + "/50 XP"),
-                new ProgressBar(goalXp / 50.0),
-                new Label("Level 6                         " + levelProgress + "/100 to Level 7"),
+        VBox goal = card("Progress",
+                new Label(plural(completed, "meeting") + " held · " + plural(sessionsDone, "session") + " done"),
+                new Label("Level " + level + "                         " + levelProgress + "/100 to Level " + (level + 1)),
                 new ProgressBar(levelProgress / 100.0));
         goal.getStyleClass().add("goal-card");
         VBox reviews = card(reviewCount + " reviews",
@@ -652,15 +643,16 @@ final class TutorDashboard {
             if (!to.isAfter(from)) {
                 throw new IllegalArgumentException("End time must follow start time.");
             }
-            Course course = new Course(subject.getValue(), subject.getValue(), "Academic", "Group");
+            Course course = store.course(subject.getValue());
             TutoringClass group = new TutoringClass(UUID.randomUUID().toString(), tutor, course,
                     seats.getValue(), price(rate));
             applyLocation(group, platform.getValue(), link.getText(), chat.getText());
             group.setSchedule(selectedDays.stream().map(TutorDashboard::dayOf).toList(), from, to);
 
             String name = title.getText().trim();
+            tutor.addCourse(course); // so learners can also find this tutor under Find a tutor
             store.listings.add(new DemoStore.Listing(name, course, tutor, platform.getValue(), group,
-                    bannerKeyForSubject(subject.getValue())));
+                    DemoStore.bannerKey(subject.getValue())));
             show(0);
             Notice.success(shell, "“" + name + "” is live. Learners can find it in Browse classes.");
         });
@@ -746,16 +738,6 @@ final class TutorDashboard {
         return requestsCard;
     }
 
-    private static String bannerKeyForSubject(String subject) {
-        return switch (subject) {
-            case "Java Programming" -> "java-programming";
-            case "Mathematics" -> "calculus-one";
-            case "Data Structures" -> "data-structures";
-            case "Physics" -> "physics";
-            default -> throw new IllegalArgumentException("Unknown class subject: " + subject);
-        };
-    }
-
     // =====================================================================
     // Manage class page (opened from "Manage" on My Classes)
     // =====================================================================
@@ -819,7 +801,8 @@ final class TutorDashboard {
                     manageClass(listing);
                 }
             });
-            remove.setDisable(takenDown);
+            // Removing someone mid-session would leave the session with nobody to log, so wait until it ends.
+            remove.setDisable(takenDown || live);
 
             HBox row = new HBox(12, new Label(learner.getName()), hSpacer(), present, remove);
             row.setAlignment(Pos.CENTER_LEFT);
@@ -1163,8 +1146,11 @@ final class TutorDashboard {
             if (!request.getMessage().isBlank()) row.getChildren().add(new Label("“" + request.getMessage() + "”"));
             row.getChildren().add(new HBox(8,
                     action("Accept", () -> {
-                        LocalDate date = LocalDate.now().with(
-                                TemporalAdjusters.nextOrSame(request.getDay()));
+                        // Today only if the session hasn't started yet; otherwise the same weekday next week.
+                        LocalDate today = LocalDate.now();
+                        boolean laterToday = today.getDayOfWeek() == request.getDay()
+                                && LocalTime.now().isBefore(request.getStart());
+                        LocalDate date = laterToday ? today : today.with(TemporalAdjusters.next(request.getDay()));
                         try {
                             TutoringSession accepted = tutor.acceptRequest(request, UUID.randomUUID().toString(), date);
                             // Demo meeting link so the learner's Join button has somewhere to go; editable later.
@@ -1200,8 +1186,8 @@ final class TutorDashboard {
             TutoringClass model = listing.model();
             if (listing.tutor() != tutor || model.getParticipants().isEmpty()
                     || model.getStatus() == ClassStatus.CANCELLED) continue;
-            boolean editable = model.getStatus() == ClassStatus.OPEN
-                    || model.getStatus() == ClassStatus.FULL;
+            boolean editable = (model.getStatus() == ClassStatus.OPEN
+                    || model.getStatus() == ClassStatus.FULL) && !model.isLive();
             VBox group = classGroup(listing);
             List<CheckBox> picks = new ArrayList<>();
             Button remove = action("Remove selected", () -> {
@@ -1233,7 +1219,9 @@ final class TutorDashboard {
                 footer.setAlignment(Pos.CENTER_RIGHT);
                 group.getChildren().add(footer);
             } else {
-                group.getChildren().add(new Label("This class has ended, so its students can no longer be removed."));
+                group.getChildren().add(new Label(model.isLive()
+                        ? "A session is running. End it before removing students."
+                        : "This class has ended, so its students can no longer be removed."));
             }
             classList.getChildren().add(group);
         }
@@ -1425,8 +1413,15 @@ final class TutorDashboard {
             if (card.getChildren().remove(editor)) editLinks.setText("✎  Edit links");
             else { card.getChildren().add(editor); editLinks.setText("▴  Hide links"); }
         });
+        Button cancel = action("Cancel session", () -> {
+            if (Dialogs.confirm("Cancel the session with " + session.getLearner().getName() + "?")) {
+                tutor.cancelSession(session);
+                show(1);
+                Notice.success(shell, "Session cancelled.");
+            }
+        });
         VBox card = card("Private session · " + session.getLearner().getName(),
-                new Label(session.getDetails()), where, state, main, new HBox(8, editLinks));
+                new Label(session.getDetails()), where, state, main, new HBox(8, editLinks, cancel));
         return card;
     }
 
@@ -1528,13 +1523,13 @@ final class TutorDashboard {
 
     private VBox profileDetailsCard() {
         TextField name = new TextField(tutor.getName());
-        TextField programField = new TextField(program);
+        TextField programField = new TextField(tutor.getProgram());
         TextField fee = new TextField(String.valueOf(tutor.getHourlyRate()));
-        TextArea about = new TextArea(bio);
+        TextArea about = new TextArea(tutor.getBio());
         about.setPrefRowCount(2);
         about.setWrapText(true);
-        ComboBox<String> level = choice(List.of("1", "2", "3", "4", "5"), year);
-        ComboBox<String> format = choice(List.of("Face-to-face", "Online", "Hybrid"), mode);
+        ComboBox<String> level = choice(List.of("1", "2", "3", "4", "5"), String.valueOf(tutor.getYearLevel()));
+        ComboBox<String> format = choice(List.of("Face-to-face", "Online", "Hybrid"), tutor.getMode());
 
         Button save = action("Save changes", () -> {
             double hourly = price(fee);
@@ -1547,11 +1542,13 @@ final class TutorDashboard {
             } catch (Exception error) {
                 throw new IllegalArgumentException(error.getMessage());
             }
-            program = programField.getText();
-            bio = about.getText();
-            year = level.getValue();
-            mode = format.getValue();
+            // Saved on the Tutor itself, so learners see the new details and they survive logging out.
+            tutor.setProgram(programField.getText());
+            tutor.setBio(about.getText());
+            tutor.setYearLevel(Integer.parseInt(level.getValue()));
+            tutor.setMode(format.getValue());
             show(3);
+            Notice.success(shell, "Profile saved.");
         });
         save.getStyleClass().add("primary");
 
@@ -1587,7 +1584,7 @@ final class TutorDashboard {
         ComboBox<String> subject = choice(subjects, subjects.get(0));
         Button add = action("Add course", () -> {
             String name = subject.getValue();
-            tutor.addCourse(new Course(name, name, "Academic", "Group"));
+            tutor.addCourse(store.course(name));
             show(3);
         });
         courses.getChildren().addAll(subject, add);
@@ -1601,18 +1598,28 @@ final class TutorDashboard {
             hours.getChildren().add(new Label("No hours set"));
         }
         for (var block : tutor.getAvailableSchedules()) {
-            hours.getChildren().add(new Label(block.day() + " " + block.startTime() + "–" + block.endTime()));
+            String dayName = block.day().getDisplayName(java.time.format.TextStyle.FULL, Locale.ENGLISH);
+            Label text = new Label(dayName + " · " + CLOCK.format(block.startTime()) + "–" + CLOCK.format(block.endTime()));
+            Button remove = action("Remove", () -> {
+                tutor.removeAvailability(block);
+                show(3);
+            });
+            HBox row = new HBox(10, text, hSpacer(), remove);
+            row.setAlignment(Pos.CENTER_LEFT);
+            hours.getChildren().add(row);
         }
 
         List<String> dayNames = Arrays.stream(DayOfWeek.values()).map(Enum::name).toList();
         ComboBox<String> day = choice(dayNames, "MONDAY");
         TextField start = new TextField("09:00");
         TextField end = new TextField("12:00");
+        start.setPromptText("9:00 AM");
+        end.setPromptText("12:00 PM");
         Button add = action("Add hours", () -> {
             try {
                 DayOfWeek chosenDay = DayOfWeek.valueOf(day.getValue());
-                LocalTime from = LocalTime.parse(start.getText());
-                LocalTime to = LocalTime.parse(end.getText());
+                LocalTime from = parseTime(start.getText());
+                LocalTime to = parseTime(end.getText());
                 for (var block : tutor.getAvailableSchedules()) {
                     boolean overlaps = block.day() == chosenDay
                             && from.isBefore(block.endTime())
@@ -1623,7 +1630,8 @@ final class TutorDashboard {
                 }
                 tutor.addAvailability(chosenDay, from, to);
             } catch (Exception error) {
-                throw new IllegalArgumentException(error.getMessage());
+                // Keep the cause so the notice can explain a badly typed time in plain words.
+                throw new IllegalArgumentException(error.getMessage(), error);
             }
             show(3);
         });

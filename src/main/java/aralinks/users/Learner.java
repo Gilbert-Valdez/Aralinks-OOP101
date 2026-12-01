@@ -76,6 +76,13 @@ public class Learner extends User {
         request.cancel();
     }
 
+    public void cancelSession(TutoringSession session) {
+        if (session == null || !session.includes(this)) {
+            throw new IllegalArgumentException("That isn't your session.");
+        }
+        session.cancel();
+    }
+
     public Review rateSession(String reviewId, TutoringSession session, int rating, String comment)
             throws InvalidRatingException {
         if (session.getStatus() != SessionStatus.COMPLETED || !session.includes(this)) {

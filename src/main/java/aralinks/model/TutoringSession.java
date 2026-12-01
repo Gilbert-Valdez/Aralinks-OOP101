@@ -25,6 +25,8 @@ public class TutoringSession {
     private final LocalDate date;
     private final LocalTime start;
     private final LocalTime end;
+    /** The tutor's rate when the session was booked; later rate changes don't reprice it. */
+    private final double hourlyRate;
     private SessionStatus status = SessionStatus.SCHEDULED;
 
     // Where it happens, and the live state that lets the learner join (same flow as group classes).
@@ -45,6 +47,7 @@ public class TutoringSession {
         this.date = date;
         this.start = request.getStart();
         this.end = request.getEnd();
+        this.hourlyRate = tutor.getHourlyRate();
         learner.addToHistory(this);
     }
 
@@ -97,8 +100,15 @@ public class TutoringSession {
 
     public double computeCost() {
         double hours = Duration.between(start, end).toMinutes() / 60.0;
-        return hours * tutor.getHourlyRate();
+        return hours * hourlyRate;
     }
+
+    /** True when this session's time overlaps another one on the same date. */
+    public boolean overlaps(LocalDate otherDate, LocalTime otherStart, LocalTime otherEnd) {
+        return date.equals(otherDate) && start.isBefore(otherEnd) && otherStart.isBefore(end);
+    }
+
+    public double getHourlyRate() { return hourlyRate; }
 
     public boolean includes(Learner other) {
         return learner == other;

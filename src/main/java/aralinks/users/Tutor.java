@@ -8,6 +8,7 @@ import aralinks.model.Course;
 import aralinks.model.Request;
 import aralinks.model.Review;
 import aralinks.model.TutoringSession;
+import aralinks.model.enums.SessionStatus;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -21,9 +22,13 @@ public class Tutor extends User {
 
     private final List<Course> courses = new ArrayList<>();
     private final List<Availability> availableSchedules = new ArrayList<>();
+    private final List<TutoringSession> sessions = new ArrayList<>();
     private double hourlyRate;
     private double averageRating;
     private String bio;
+    private String program = "";
+    private int yearLevel = 1;
+    private String mode = "Face-to-face";
 
     public Tutor(String userId, String srCode, String name, String email, String password,
                  String university, double hourlyRate, String bio) {
@@ -81,6 +86,10 @@ public class Tutor extends User {
         }
     }
 
+    public void removeAvailability(Availability block) {
+        availableSchedules.remove(block);
+    }
+
     public boolean isAvailable(DayOfWeek day, LocalTime start, LocalTime end) {
         return availableSchedules.stream().anyMatch(block -> block.isAvailable(day, start, end));
     }
@@ -93,8 +102,15 @@ public class Tutor extends User {
         if (date == null || date.getDayOfWeek() != request.getDay()) {
             throw new InvalidRequestStateException("Date must match the requested weekday");
         }
+        boolean booked = sessions.stream().anyMatch(other -> other.getStatus() == SessionStatus.SCHEDULED
+                && other.overlaps(date, request.getStart(), request.getEnd()));
+        if (booked) {
+            throw new InvalidRequestStateException("You already have a private session at that time on " + date + ".");
+        }
         request.accept();
-        return new TutoringSession(sessionId, request, date);
+        TutoringSession session = new TutoringSession(sessionId, request, date);
+        sessions.add(session);
+        return session;
     }
 
     public void declineRequest(Request request) throws InvalidRequestStateException {
@@ -115,6 +131,13 @@ public class Tutor extends User {
         session.markCompleted();
     }
 
+    public void cancelSession(TutoringSession session) {
+        if (session == null || session.getTutor() != this) {
+            throw new IllegalArgumentException("Session belongs to another tutor");
+        }
+        session.cancel();
+    }
+
     /** Averages only this tutor's reviews out of the given list (0 if there are none). */
     public double computeAverageRating(List<Review> allReviews) {
         averageRating = allReviews.stream()
@@ -129,5 +152,26 @@ public class Tutor extends User {
     public List<Availability> getAvailableSchedules() { return Collections.unmodifiableList(availableSchedules); }
     public double getHourlyRate() { return hourlyRate; }
     public String getBio() { return bio; }
+    public String getProgram() { return program; }
+    public int getYearLevel() { return yearLevel; }
+    public String getMode() { return mode; }
+    public List<TutoringSession> getSessions() { return Collections.unmodifiableList(sessions); }
+
+    public void setBio(String bio) { this.bio = bio == null ? "" : bio.trim(); }
+    public void setProgram(String program) { this.program = program == null ? "" : program.trim(); }
+
+    public void setYearLevel(int yearLevel) {
+        if (yearLevel < 1 || yearLevel > 5) {
+            throw new IllegalArgumentException("Year level must be 1 to 5");
+        }
+        this.yearLevel = yearLevel;
+    }
+
+    public void setMode(String mode) {
+        if (mode == null || mode.isBlank()) {
+            throw new IllegalArgumentException("Choose a tutoring mode");
+        }
+        this.mode = mode;
+    }
     public double getAverageRating() { return averageRating; }
 }

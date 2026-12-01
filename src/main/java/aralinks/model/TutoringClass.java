@@ -1,5 +1,6 @@
 package aralinks.model;
 
+import aralinks.exception.ClassFullException;
 import aralinks.exception.InvalidLinkException;
 import aralinks.model.enums.ClassStatus;
 import aralinks.model.enums.MeetingStatus;
@@ -73,7 +74,10 @@ public class TutoringClass {
 
     // ================================================================ Roster
 
-    public void addLearner(Learner learner) {
+    public void addLearner(Learner learner) throws ClassFullException {
+        if (status == ClassStatus.FULL || (isRunning() && isFull())) {
+            throw new ClassFullException(participants.size(), maxCapacity);
+        }
         if (status != ClassStatus.OPEN || learner == null || participants.contains(learner)) {
             throw new IllegalStateException("Cannot enroll");
         }
@@ -87,6 +91,7 @@ public class TutoringClass {
         if (!isRunning()) {
             throw new IllegalStateException("Class is closed");
         }
+        requireNotLive();
         participants.remove(learner);
         status = ClassStatus.OPEN;
     }
@@ -297,10 +302,11 @@ public class TutoringClass {
         if (!isLive()) {
             throw new IllegalStateException("Start a session first.");
         }
-        LocalDate date = liveDate;
+        // Log first: if the meeting can't be logged, the session stays live instead of being lost.
+        ClassMeeting meeting = logDone(liveDate, attendees, note);
         liveDate = null;
         liveSince = null;
-        return logDone(date, attendees, note);
+        return meeting;
     }
 
     private void requireNotLive() {

@@ -138,7 +138,7 @@ class TutoringFlowTest {
     // ---- Group classes: meetings, sessions and runs ----
 
     @Test
-    void classRunsResetRosterButKeepHistory() {
+    void classRunsResetRosterButKeepHistory() throws Exception {
         Learner cara = learner("L1", "2", "Cara");
         Learner dan = learner("L2", "3", "Dan");
         TutoringClass tutoringClass = classMeetingOn(tutor(250), "CS105", DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY);
@@ -187,7 +187,7 @@ class TutoringFlowTest {
     }
 
     @Test
-    void classOpensOnlyWhileSessionIsLive() {
+    void classOpensOnlyWhileSessionIsLive() throws Exception {
         Learner cara = learner("L1", "2", "Cara");
         TutoringClass tutoringClass = classMeetingOn(tutor(250), "CS107", DayOfWeek.MONDAY);
         LocalDate monday = nov(2);
