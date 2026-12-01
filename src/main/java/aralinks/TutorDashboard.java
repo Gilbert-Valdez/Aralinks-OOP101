@@ -101,9 +101,10 @@ final class TutorDashboard {
         if (scene == null) {
             scene = new Scene(shell, 1200, 760);
             scene.getStylesheets().add(getClass().getResource("/tutor-dashboard.css").toExternalForm());
+            Responsive.trackPhone(shell);
         }
         stage.setScene(scene);
-        stage.setMaximized(true);
+        Responsive.maximize(stage);
         show(0);
     }
 
@@ -153,6 +154,11 @@ final class TutorDashboard {
 
     private static VBox field(String label, Node input) {
         return new VBox(4, new Label(label), input);
+    }
+
+    /** A row whose items stack one under another in a phone-sized window. */
+    private StackingRow stacking(HBox row) {
+        return new StackingRow(row, shell.widthProperty());
     }
 
     private static Label wrapping(String text) {
@@ -257,7 +263,7 @@ final class TutorDashboard {
         editingListing = null;
 
         VBox nav = sidebar(index);
-        HBox mobileHeader = mobileHeader(nav);
+        MobileMenu menu = new MobileMenu(shell, nav);
 
         String greeting = "Hi, " + tutor.getName().split(" ")[0] + "!";
         Label heading = new Label(index == 0 ? greeting : PAGES[index]);
@@ -279,7 +285,11 @@ final class TutorDashboard {
         scroll.setFitToWidth(true);
         shell.setCenter(scroll);
 
-        Runnable responsive = () -> applyResponsiveLayout(nav, mobileHeader, layout, main, aside);
+        double pageWidth = index == 3 ? 600 : 430;
+        Runnable responsive = () -> {
+            menu.update();
+            applyResponsiveLayout(pageWidth, layout, aside);
+        };
         relayout = responsive;
         resizeListener = (observable, oldWidth, newWidth) -> responsive.run();
         shell.widthProperty().addListener(resizeListener);
@@ -372,17 +382,6 @@ final class TutorDashboard {
         return account;
     }
 
-    private HBox mobileHeader(VBox nav) {
-        Button menu = new Button("Menu");
-        menu.setGraphic(SpartyIcons.outline("M3 6 H21 M3 12 H21 M3 18 H21"));
-        menu.getStyleClass().add("menu-button");
-        menu.setOnAction(event -> shell.setLeft(shell.getLeft() == null ? nav : null));
-        HBox header = new HBox(12, menu, image("/logo/aralinks-logo.png", 110));
-        header.setAlignment(Pos.CENTER_LEFT);
-        header.getStyleClass().add("mobile-header");
-        return header;
-    }
-
     /** Right-hand column: XP stats, daily goal, up next, reviews and a Sparty tip. */
     private VBox aside(int index) {
         int completed = store.listings.stream()
@@ -426,16 +425,14 @@ final class TutorDashboard {
      * column wouldn't fit beside it, and the create-class form stacks above the class list when
      * the two don't fit side by side.
      */
-    private void applyResponsiveLayout(VBox nav, HBox mobileHeader, HBox layout, VBox main, VBox aside) {
+    private void applyResponsiveLayout(double pageWidth, HBox layout, VBox aside) {
         double width = shell.getWidth();
-        boolean collapsed = width > 0 && width < 850;
+        boolean collapsed = width > 0 && width < Responsive.COLLAPSED;
         boolean formOpen = classColumns != null && classColumns.getChildren().size() == 2;
-        double needed = formOpen ? LIST_AND_FORM_WIDTH : classColumns != null ? CLASS_LIST_WIDTH : 430;
+        double needed = formOpen ? LIST_AND_FORM_WIDTH : classColumns != null ? CLASS_LIST_WIDTH : pageWidth;
         double room = width - SIDE_SPACE;
         boolean showAside = width <= 0 || (!collapsed && room - ASIDE_WIDTH - 38 >= needed);
         boolean stackForm = width > 0 && (collapsed || room < LIST_AND_FORM_WIDTH);
-        shell.setTop(collapsed ? mobileHeader : null);
-        shell.setLeft(collapsed ? null : nav);
         layout.setStyle(collapsed ? "-fx-padding: 16;" : "");
         if (!showAside) {
             layout.getChildren().remove(aside);
@@ -737,11 +734,15 @@ final class TutorDashboard {
             Button manage = action("Manage", () -> manageClass(listing));
             manage.setMinWidth(Region.USE_PREF_SIZE);
 
-            HBox row = new HBox(14, coverThumb(listing.bannerKey(), 120, 68),
-                    nameAndStatus, schedule, occupancy, manage);
+            Node thumb = coverThumb(listing.bannerKey(), 120, 68);
+            HBox row = new HBox(14, thumb, nameAndStatus, schedule, occupancy, manage);
             row.setAlignment(Pos.CENTER_LEFT);
             row.getStyleClass().add("class-row");
-            active.getChildren().add(row);
+            // On phones: picture and name, then schedule and seats, then the button.
+            active.getChildren().add(new StackingRow(row, shell.widthProperty(), Responsive.PHONE, () -> List.of(
+                    new HBox(12, thumb, nameAndStatus),
+                    new HBox(12, schedule, hSpacer(), occupancy),
+                    new HBox(manage))));
         }
         if (active.getChildren().size() == 1) {
             active.getChildren().add(empty("No classes yet", "Click + New class to create your first one."));
@@ -757,7 +758,9 @@ final class TutorDashboard {
             }
             Label name = new Label(request.learner.getName());
             name.getStyleClass().add("row-title");
-            VBox info = new VBox(3, name, wrapping(request.message), wrapping(request.listing.title()));
+            VBox info = new VBox(3, name);
+            if (!request.message.isBlank()) info.getChildren().add(wrapping(request.message));
+            info.getChildren().add(wrapping(request.listing.title()));
             HBox.setHgrow(info, Priority.ALWAYS);
             Button accept = action("Accept", () -> {
                 store.accept(request);
@@ -774,7 +777,7 @@ final class TutorDashboard {
             HBox row = new HBox(10, info, accept, decline);
             row.setAlignment(Pos.CENTER_LEFT);
             row.getStyleClass().add("class-row");
-            requestsCard.getChildren().add(row);
+            requestsCard.getChildren().add(stacking(row));
         }
         if (requestsCard.getChildren().size() == 1) {
             requestsCard.getChildren().add(new Label("No new requests"));
@@ -796,7 +799,8 @@ final class TutorDashboard {
         HBox columns = new HBox(18, students, meetings);
         columns.getStyleClass().add("detail-columns");
 
-        VBox content = new VBox(18, editClassSection(listing), columns);
+        VBox content = new VBox(18, editClassSection(listing),
+                new StackingRow(columns, shell.widthProperty(), 1000, null));
         showDetail(classHero(listing), content);
     }
 
@@ -828,7 +832,7 @@ final class TutorDashboard {
             rosterTitle.getStyleClass().add("past-runs-title");
             card.getChildren().add(rosterTitle);
         } else {
-            card.getChildren().add(new Label("No students yet. Accept join requests to start holding meetings."));
+            card.getChildren().add(wrapping("No students yet. Accept join requests to start holding meetings."));
         }
         for (Learner learner : model.getParticipants()) {
             ToggleButton present = new ToggleButton("Present");
@@ -848,6 +852,8 @@ final class TutorDashboard {
             // Removing someone mid-session would leave the session with nobody to log, so wait until it ends.
             remove.setDisable(takenDown || live);
 
+            present.setMinWidth(Region.USE_PREF_SIZE);
+            remove.setMinWidth(Region.USE_PREF_SIZE);
             HBox row = new HBox(12, new Label(learner.getName()), hSpacer(), present, remove);
             row.setAlignment(Pos.CENTER_LEFT);
             card.getChildren().add(row);
@@ -975,7 +981,7 @@ final class TutorDashboard {
             HBox row = new HBox(10, date, hSpacer(), result);
             row.setAlignment(Pos.CENTER_LEFT);
             row.getStyleClass().add("class-row");
-            card.getChildren().add(row);
+            card.getChildren().add(stacking(row));
         }
         if (meetings.isEmpty()) {
             card.getChildren().add(new Label("No meetings logged yet."));
@@ -1001,6 +1007,7 @@ final class TutorDashboard {
                 classroomInfoCard(listing),
                 deleteClassCard(listing));
         editPanel.getStyleClass().add("edit-class-panel");
+        Responsive.grid(editPanel, 1);
 
         Button toggle = new Button();
         toggle.getStyleClass().add("edit-class-toggle");
@@ -1008,7 +1015,7 @@ final class TutorDashboard {
         hint.getStyleClass().add("edit-class-hint");
         HBox bar = new HBox(12, toggle, hint);
         bar.setAlignment(Pos.CENTER_LEFT);
-        VBox section = new VBox(14, bar);
+        VBox section = new VBox(14, stacking(bar));
         section.getStyleClass().add("edit-class-section");
 
         Runnable render = () -> {
@@ -1077,7 +1084,6 @@ final class TutorDashboard {
         TutoringClass model = listing.model();
         StackPane hero = coverBanner(listing.bannerKey(), 240, 24);
         hero.getStyleClass().add("class-hero");
-        hero.setMinHeight(220);
         Region shade = new Region();
         shade.getStyleClass().add("class-hero-shade");
 
@@ -1089,7 +1095,7 @@ final class TutorDashboard {
         Label schedule = new Label(listing.schedule() + "  ·  " + listing.platform());
         schedule.getStyleClass().add("class-hero-meta");
 
-        HBox chips = new HBox(8,
+        FlowPane chips = new FlowPane(8, 8,
                 heroChip(model.getParticipants().size() + "/" + model.getMaxCapacity() + " students"),
                 heroChip(plural(model.getTotalMeetingsDone(), "meeting") + " held"),
                 heroChip(classRatingText(model)));
@@ -1102,6 +1108,7 @@ final class TutorDashboard {
             chips.getChildren().add(0, live);
         }
 
+        chips.setMinWidth(0);
         VBox text = new VBox(10, category, title, schedule, chips);
         text.setMaxWidth(640);
         StackPane.setAlignment(text, Pos.CENTER_LEFT);
@@ -1200,13 +1207,13 @@ final class TutorDashboard {
                 HBox row = new HBox(10, info, accept, decline);
                 row.setAlignment(Pos.CENTER_LEFT);
                 row.getStyleClass().add("class-row");
-                group.getChildren().add(row);
+                group.getChildren().add(stacking(row));
             }
             classList.getChildren().add(group);
         }
         for (Request request : store.privateRequests) {
             if (request.getTutor() != tutor || !request.isPending()) continue;
-            VBox row = card(request.getLearner().getName(), new Label(request.getDetails()));
+            VBox row = card(request.getLearner().getName(), wrapping(request.getDetails()));
             if (!request.getMessage().isBlank()) row.getChildren().add(wrapping("“" + request.getMessage() + "”"));
             row.getChildren().add(new HBox(8,
                     action("Accept", () -> {
@@ -1348,8 +1355,7 @@ final class TutorDashboard {
      */
     private static StackPane coverBanner(String bannerKey, double height, double radius) {
         StackPane banner = new StackPane();
-        banner.setPrefHeight(height);
-        banner.setMinHeight(height);
+        banner.setMinHeight(height); // taller when its text needs more lines
         banner.setMaxWidth(Double.MAX_VALUE);
         var url = TutorDashboard.class.getResource("/background-cards/" + bannerKey + ".png");
         if (url != null) {
@@ -1501,7 +1507,7 @@ final class TutorDashboard {
             }
         });
         VBox card = card("Private session · " + session.getLearner().getName(),
-                new Label(session.getDetails()), where, state, main, new HBox(8, editLinks, cancel));
+                wrapping(session.getDetails()), where, state, main, new HBox(8, editLinks, cancel));
         return card;
     }
 
@@ -1558,7 +1564,7 @@ final class TutorDashboard {
     private Node profile() {
         HBox columns = new HBox(18, profileDetailsCard(), new VBox(14, coursesCard(), availabilityCard()));
         columns.getStyleClass().add("profile-columns");
-        return new VBox(14, profileHeader(), columns);
+        return new VBox(14, stacking(profileHeader()), new StackingRow(columns, shell.widthProperty(), 1000, null));
     }
 
     /** Round photo (click to upload), name, SR code, email and university. */
@@ -1656,7 +1662,8 @@ final class TutorDashboard {
                     show(3);
                 }
             });
-            HBox row = new HBox(10, new Label(course.getName()), hSpacer(), remove);
+            remove.setMinWidth(Region.USE_PREF_SIZE);
+            HBox row = new HBox(10, wrapping(course.getName()), hSpacer(), remove);
             row.setAlignment(Pos.CENTER_LEFT);
             courses.getChildren().add(row);
         }
@@ -1684,6 +1691,8 @@ final class TutorDashboard {
                 tutor.removeAvailability(block);
                 show(3);
             });
+            text.setWrapText(true);
+            remove.setMinWidth(Region.USE_PREF_SIZE);
             HBox row = new HBox(10, text, hSpacer(), remove);
             row.setAlignment(Pos.CENTER_LEFT);
             hours.getChildren().add(row);

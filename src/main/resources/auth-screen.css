@@ -30,3 +30,6 @@
 .auth-root:wide .auth-description { -fx-font-size: 17px; }
 .auth-root:wide .auth-card { -fx-padding: 30; }
 .auth-root:wide .auth-header { -fx-padding: 24 64; }
+.auth-root:phone .auth-header { -fx-padding: 14 16; }
+.auth-root:phone .auth-body { -fx-padding: 8 16 28; }
+.auth-root:phone .auth-card { -fx-padding: 20; }

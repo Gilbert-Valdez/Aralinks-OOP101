@@ -3,6 +3,7 @@ package aralinks;
 import aralinks.users.*;
 import aralinks.model.enums.ClassStatus;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.image.ImageView;
@@ -64,30 +65,15 @@ final class AdminDashboard {
         identity.setAlignment(Pos.CENTER_LEFT);
         identity.getStyleClass().add("account-row");
         nav.getChildren().addAll(spacer, reset, logout, new Separator(), identity);
-        shell.setLeft(nav);
-        Button menu = button("Menu", () -> shell.setLeft(shell.getLeft() == null ? nav : null));
-        menu.setMaxWidth(Region.USE_PREF_SIZE);
-        menu.setGraphic(SpartyIcons.outline("M3 6 H21 M3 12 H21 M3 18 H21"));
-        menu.getStyleClass().add("menu-button");
-        ImageView headerLogo = new ImageView(getClass().getResource("/logo/aralinks-logo.png").toExternalForm());
-        headerLogo.setFitWidth(110);
-        headerLogo.setPreserveRatio(true);
-        HBox mobileHeader = new HBox(12, menu, headerLogo);
-        mobileHeader.setAlignment(Pos.CENTER_LEFT);
-        mobileHeader.getStyleClass().add("mobile-header");
-        shell.widthProperty().addListener((observable, oldWidth, width) -> {
-            if (width.doubleValue() < 850) {
-                shell.setTop(mobileHeader);
-                shell.setLeft(null);
-            } else {
-                shell.setTop(null);
-                shell.setLeft(nav);
-            }
-        });
+        MobileMenu menu = new MobileMenu(shell, nav);
+        pages.forEach(page -> page.addEventHandler(javafx.event.ActionEvent.ACTION, event -> menu.close()));
+        shell.widthProperty().addListener((observable, oldWidth, width) -> menu.update());
+        menu.update();
+        Responsive.trackPhone(shell);
         scene = new Scene(shell, 1200, 760);
         scene.getStylesheets().add(getClass().getResource("/admin-dashboard.css").toExternalForm());
         stage.setScene(scene);
-        stage.setMaximized(true);
+        Responsive.maximize(stage);
         showUsers();
     }
 
@@ -138,8 +124,9 @@ final class AdminDashboard {
             HBox row = new HBox(12, name, code, role, status, spacer);
             row.setAlignment(Pos.CENTER_LEFT);
             row.getStyleClass().add("admin-row");
+            Button toggle = null;
             if (user != admin) {
-                Button toggle = button(user.isActive() ? "Deactivate" : "Activate", () -> {
+                toggle = button(user.isActive() ? "Deactivate" : "Activate", () -> {
                     boolean deactivating = user.isActive();
                     String effect = user instanceof Tutor
                             ? " They won't be able to log in, and their classes will be hidden from Browse."
@@ -149,11 +136,21 @@ final class AdminDashboard {
                     showUsers();
                     Notice.success(shell, user.getName() + (deactivating ? " is deactivated." : " can log in again."));
                 });
+                toggle.setMinWidth(Region.USE_PREF_SIZE);
                 row.getChildren().add(toggle);
             }
-            table.getChildren().add(row);
+            table.getChildren().add(tableRow(row, name, toggle, code, role, status));
         }
         content.getChildren().add(table);
+    }
+
+    /** A table row; when the window is too narrow for it, the name, then its details, then the button. */
+    private Node tableRow(HBox row, Label name, Button button, Label... details) {
+        return new StackingRow(row, shell.widthProperty(), 1060, () -> {
+            FlowPane facts = new FlowPane(12, 4, details);
+            facts.setMinWidth(0);
+            return button == null ? java.util.List.of(name, facts) : java.util.List.of(name, facts, new HBox(button));
+        });
     }
 
     private void showListings() {
@@ -163,6 +160,7 @@ final class AdminDashboard {
         for (DemoStore.Listing listing : store.listings) {
             Label title = new Label(listing.title());
             title.setMinWidth(245);
+            title.setWrapText(true);
             Label tutor = new Label(listing.tutor().getName());
             tutor.setMinWidth(150);
             Label seats = new Label(listing.model().getParticipants().size()
@@ -175,16 +173,18 @@ final class AdminDashboard {
             HBox row = new HBox(12, title, tutor, seats, status, spacer);
             row.setAlignment(Pos.CENTER_LEFT);
             row.getStyleClass().add("admin-row");
+            Button remove = null;
             if (listing.model().getStatus() != ClassStatus.CANCELLED) {
-                Button remove = button("Remove", () -> {
+                remove = button("Remove", () -> {
                     if (Dialogs.confirm("Remove " + listing.title() + " from Browse classes?")) {
                         admin.removeListing(listing.model());
                         showListings();
                     }
                 });
+                remove.setMinWidth(Region.USE_PREF_SIZE);
                 row.getChildren().add(remove);
             }
-            table.getChildren().add(row);
+            table.getChildren().add(tableRow(row, title, remove, tutor, seats, status));
         }
         content.getChildren().add(table);
     }
@@ -205,7 +205,7 @@ final class AdminDashboard {
                         request.status == DemoStore.JoinStatus.PENDING).count()
                         + store.privateRequests.stream().filter(aralinks.model.Request::isPending).count()),
                 metric("Reviews", store.reviews.size()));
-        content.getChildren().add(metrics);
+        content.getChildren().add(Responsive.grid(metrics, 2));
     }
 
     private VBox metric(String label, long value) {

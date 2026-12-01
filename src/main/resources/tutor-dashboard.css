@@ -207,3 +207,11 @@
 
 /* Classes about a tutor-added subject have no photo */
 .plain-banner { -fx-background-color: linear-gradient(to bottom right, #d4303f, #f5424d 55%, #ff7d8a); }
+
+/* Phone-sized windows (see Responsive.java) */
+.root:phone .label { -fx-wrap-text: true; }
+.root:phone .button { -fx-wrap-text: true; }
+.root:phone .canvas { -fx-padding: 16; }
+.root:phone .rail { -fx-padding: 12 16; }
+.root:phone .detail-main, .root:phone .detail-columns .panel { -fx-pref-width: -1; }
+.root:phone .class-hero-title { -fx-font-size: 24px; }

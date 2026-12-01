@@ -126,32 +126,19 @@ final class LearnerDashboard {
         identity.setAlignment(Pos.CENTER_LEFT);
         identity.getStyleClass().add("account-row");
         navigation.getChildren().addAll(spacer, reset, logout, new Separator(), identity);
-        shell.setLeft(navigation);
-        Button menu = new Button("Menu");
-        menu.setGraphic(SpartyIcons.outline("M3 6 H21 M3 12 H21 M3 18 H21"));
-        menu.getStyleClass().add("menu-button");
-        menu.setOnAction(event -> shell.setLeft(shell.getLeft() == null ? navigation : null));
-        ImageView headerLogo = new ImageView(getClass().getResource("/logo/aralinks-logo.png").toExternalForm());
-        headerLogo.setFitWidth(110);
-        headerLogo.setPreserveRatio(true);
-        HBox mobileHeader = new HBox(12, menu, headerLogo);
-        mobileHeader.setAlignment(Pos.CENTER_LEFT);
-        mobileHeader.getStyleClass().add("mobile-header");
+        MobileMenu menu = new MobileMenu(shell, navigation);
+        pages.forEach(page -> page.addEventHandler(javafx.event.ActionEvent.ACTION, event -> menu.close()));
         shell.widthProperty().addListener((observable, oldWidth, width) -> {
-            if (width.doubleValue() < 850) {
-                shell.setTop(mobileHeader);
-                shell.setLeft(null);
-                shell.setRight(null);
-            } else {
-                shell.setTop(null);
-                shell.setLeft(navigation);
-                showAside();
-            }
+            menu.update();
+            if (width.doubleValue() < Responsive.ASIDE) shell.setRight(null);
+            else if (shell.getRight() == null) showAside();
         });
+        menu.update();
+        Responsive.trackPhone(shell);
         scene = new Scene(shell, 1200, 760);
         scene.getStylesheets().add(getClass().getResource("/learner-dashboard.css").toExternalForm());
         stage.setScene(scene);
-        stage.setMaximized(true);
+        Responsive.maximize(stage);
         showClasses();
     }
 
@@ -180,6 +167,11 @@ final class LearnerDashboard {
         return button;
     }
 
+    /** A row whose items stack one under another in a phone-sized window. */
+    private StackingRow stacking(HBox row) {
+        return new StackingRow(row, shell.widthProperty());
+    }
+
     private void showTutors() {
         lastPage = this::showTutors; lastPageName = "tutors";
         showAside();
@@ -191,7 +183,7 @@ final class LearnerDashboard {
         Button tutorsTab = new Button("Tutors");
         tutorsTab.getStyleClass().add("active");
         HBox tabs = new HBox(8, classesTab, tutorsTab);
-        tabs.setAlignment(Pos.CENTER_RIGHT);
+        tabs.setAlignment(Pos.CENTER_LEFT);
         query.setPromptText("Search tutors by name");
         // Only subjects some active tutor actually teaches, spelled exactly as the courses are.
         List<String> taught = store.users.stream()
@@ -213,7 +205,8 @@ final class LearnerDashboard {
         HBox.setHgrow(headingSpacer, Priority.ALWAYS);
         HBox header = new HBox(12, heading, headingSpacer, tabs);
         header.setAlignment(Pos.CENTER_LEFT);
-        VBox main = new VBox(18, header, filters, results);
+        filters.setMinWidth(0);
+        VBox main = new VBox(18, stacking(header), filters, results);
         main.getStyleClass().add("learner-content");
         ScrollPane scroll = new ScrollPane(main);
         scroll.setFitToWidth(true);
@@ -377,7 +370,7 @@ final class LearnerDashboard {
         Button tutorsTab = new Button("Tutors");
         tutorsTab.setOnAction(event -> showTutors());
         HBox tabs = new HBox(8, classesTab, tutorsTab);
-        tabs.setAlignment(Pos.CENTER_RIGHT);
+        tabs.setAlignment(Pos.CENTER_LEFT);
         TextField search = new TextField();
         search.setPromptText("Search classes, subjects, tutors");
         ComboBox<String> subjectFilter = new ComboBox<>();
@@ -418,7 +411,8 @@ final class LearnerDashboard {
         HBox.setHgrow(headingSpacer, Priority.ALWAYS);
         HBox header = new HBox(12, heading, headingSpacer, tabs);
         header.setAlignment(Pos.CENTER_LEFT);
-        VBox content = new VBox(18, header, filters, cards);
+        filters.setMinWidth(0);
+        VBox content = new VBox(18, stacking(header), filters, cards);
         content.getStyleClass().add("learner-content");
         ScrollPane scroll = new ScrollPane(content);
         scroll.setFitToWidth(true);
@@ -432,6 +426,7 @@ final class LearnerDashboard {
      * a partly filled last row still lines up with the column edges.
      */
     private static FlowPane centeredGrid(FlowPane grid, double cardWidth) {
+        grid.setMinWidth(0);
         grid.widthProperty().addListener((observable, oldWidth, width) -> {
             double available = width.doubleValue();
             if (available <= 0) return;
@@ -583,7 +578,7 @@ final class LearnerDashboard {
                 : String.format("★ %.1f · %s", averageRating, plural(reviewCount, "review"));
         StackPane hero = new StackPane();
         hero.getChildren().add(bannerArt(listing.bannerKey(), hero, 560, 280));
-        hero.setMinSize(340, 250);
+        hero.setMinSize(260, 250);
         hero.setPrefSize(560, 280);
         hero.setMaxWidth(Double.MAX_VALUE);
         hero.getStyleClass().add("class-detail-hero");
@@ -677,6 +672,14 @@ final class LearnerDashboard {
         actionCard.setPrefWidth(300);
         FlowPane heroRow = new FlowPane(16, 16, hero, actionCard);
         heroRow.getStyleClass().add("class-detail-hero-row");
+        heroRow.setMinWidth(0);
+        heroRow.widthProperty().addListener((observable, was, width) -> {
+            // Beside each other when both fit; otherwise the picture, and on phones also the card, fills the row.
+            double room = Math.floor(width.doubleValue()) - 1;
+            hero.setPrefWidth(Math.min(560, room));
+            actionCard.setPrefWidth(Responsive.isPhone(shell.getWidth()) ? room : 300);
+            javafx.application.Platform.runLater(heroRow::requestLayout);
+        });
         HBox factsHeading = new HBox(8, new Label("Class at a glance"),
                 new Label("Everything you need before joining"));
         factsHeading.getStyleClass().add("class-detail-section-heading");
@@ -690,7 +693,7 @@ final class LearnerDashboard {
         if (!listing.model().getChatLink().isBlank() && listing.model().getParticipants().contains(learner))
             facts.getChildren().add(classFact("CLASS CHAT", listing.model().getChatLink(), "✉"));
         facts.getStyleClass().add("class-detail-facts");
-        VBox content = new VBox(22, back, heroRow, factsHeading, facts);
+        VBox content = new VBox(22, back, heroRow, stacking(factsHeading), Responsive.grid(facts, 1));
         content.getStyleClass().add("learner-content");
         content.getStyleClass().add("class-detail-page");
         ScrollPane scroll = new ScrollPane(content);
@@ -829,7 +832,7 @@ final class LearnerDashboard {
     }
 
     /** One line in the learner's request list: what was asked, its status, and optional actions. */
-    private static Node requestRow(String what, String state, boolean pending, Button cancel, Button view) {
+    private Node requestRow(String what, String state, boolean pending, Button cancel, Button view) {
         Label title = new Label(what);
         title.getStyleClass().add("session-title");
         title.setWrapText(true);
@@ -842,7 +845,7 @@ final class LearnerDashboard {
         if (cancel != null) row.getChildren().add(cancel);
         row.setAlignment(Pos.CENTER_LEFT);
         row.getStyleClass().addAll("detail-card", "request-row");
-        return row;
+        return stacking(row);
     }
 
     private void showSessions() {
@@ -965,7 +968,7 @@ final class LearnerDashboard {
         if (live) schedule.getStyleClass().add("session-live");
         Label where = new Label("◎  " + session.getPlatform() + " · ₱" + Math.round(session.computeCost()));
         where.getStyleClass().add("session-meta");
-        VBox card = new VBox(8, heading, tutorName, schedule, where);
+        VBox card = new VBox(8, stacking(heading), tutorName, schedule, where);
         if (status == SessionStatus.SCHEDULED) {
             Button videoCall = !live ? linkButton("Opens when the tutor starts the session", "", "")
                     : linkButton("Join video call ↗", session.getMeetingLink(), "No video call link yet");
@@ -984,7 +987,7 @@ final class LearnerDashboard {
                     Notice.error(cancel, error);
                 }
             });
-            card.getChildren().add(new FlowPane(10, 10, videoCall, chat, cancel));
+            card.getChildren().add(Responsive.buttons(new FlowPane(10, 10, videoCall, chat, cancel)));
         }
         card.getStyleClass().addAll("detail-card", "class-access-card");
         if (status == SessionStatus.COMPLETED) {
@@ -1035,9 +1038,9 @@ final class LearnerDashboard {
         groupChat.getStyleClass().add("join-chat");
         Button details = new Button("View class");
         details.setOnAction(event -> showClassDetails(listing));
-        FlowPane actions = new FlowPane(10, 10, videoCall, groupChat, details);
+        FlowPane actions = Responsive.buttons(new FlowPane(10, 10, videoCall, groupChat, details));
 
-        VBox card = new VBox(8, heading, tutorName, schedule, progress, where, attendanceLog(tutoringClass.getMeetings()), actions);
+        VBox card = new VBox(8, stacking(heading), tutorName, schedule, progress, where, attendanceLog(tutoringClass.getMeetings()), actions);
         card.getStyleClass().addAll("detail-card", "class-access-card");
         if (held > 0) {
             // Reviews open after the first meeting, one per student per class.
@@ -1110,8 +1113,9 @@ final class LearnerDashboard {
         mine.setWrapText(true);
         Button change = new Button("Change rating");
         change.setMinWidth(Region.USE_PREF_SIZE);
-        HBox line = new HBox(10, mine, change);
-        line.setAlignment(Pos.CENTER_LEFT);
+        HBox ratingRow = new HBox(10, mine, change);
+        ratingRow.setAlignment(Pos.CENTER_LEFT);
+        StackingRow line = stacking(ratingRow);
         change.setOnAction(event -> {
             row.getChildren().remove(line);
             addReviewForm(row, submission, existing);
@@ -1231,6 +1235,7 @@ final class LearnerDashboard {
         hero.setAlignment(Pos.CENTER_LEFT);
         hero.getStyleClass().add("learner-profile-hero");
         HBox.setHgrow(identity, Priority.ALWAYS);
+        StackingRow heroCard = stacking(hero);
 
         Label accountIcon = new Label("@");
         accountIcon.getStyleClass().add("learner-profile-card-icon");
@@ -1273,8 +1278,8 @@ final class LearnerDashboard {
         HBox activityHeading = new HBox(8, profileSectionTitle("Your activity"),
                 new Label("A snapshot of your progress"));
         activityHeading.getStyleClass().add("learner-profile-activity-heading");
-        VBox content = new VBox(18, pageTitle, subtitle, hero,
-                details, activityHeading, activity);
+        VBox content = new VBox(18, pageTitle, subtitle, heroCard,
+                Responsive.grid(details, 1), stacking(activityHeading), stacking(activity));
         content.getStyleClass().add("learner-content");
         content.getStyleClass().add("learner-profile-page");
         ScrollPane scroll = new ScrollPane(content);
@@ -1316,7 +1321,7 @@ final class LearnerDashboard {
     }
 
     private void showAside() {
-        if (shell.getWidth() > 0 && shell.getWidth() < 850) return;
+        if (shell.getWidth() > 0 && shell.getWidth() < Responsive.ASIDE) return;
         long joined = store.listings.stream().filter(listing ->
                 listing.model().getParticipants().contains(learner)).count();
         long requests = store.joinRequests.stream().filter(request ->
