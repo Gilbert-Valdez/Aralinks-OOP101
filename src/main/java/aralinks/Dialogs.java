@@ -13,6 +13,7 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
@@ -30,9 +31,20 @@ final class Dialogs {
 
     /** Shows a Yes/No confirmation and returns true when the user picks Yes. */
     static boolean confirm(String message) {
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION, message, ButtonType.OK, ButtonType.CANCEL);
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION, "", ButtonType.OK, ButtonType.CANCEL);
         alert.setTitle("AraLinks");
         alert.setHeaderText(null);
+        // A wrapping label in place of the built-in text, and a pane that grows to fit it,
+        // so long messages show in full instead of being cut off with "...".
+        Label text = new Label(message);
+        text.setWrapText(true);
+        text.setPrefWidth(400);
+        text.setMaxWidth(400);
+        text.setMinHeight(Region.USE_PREF_SIZE);
+        text.getStyleClass().add("dialog-message");
+        alert.getDialogPane().setContent(text);
+        alert.getDialogPane().setMinHeight(Region.USE_PREF_SIZE);
+        alert.setResizable(true);
         ImageView mascot = new ImageView(Dialogs.class.getResource("/mascot/sparty-worried.png").toExternalForm());
         mascot.setFitWidth(56);
         mascot.setPreserveRatio(true);
@@ -125,6 +137,7 @@ final class Dialogs {
         VBox form = new VBox(12, title, hint, field("Day", day), times, cost, field("Message (optional)", message));
         form.setPrefWidth(380);
         pane.setContent(form);
+        pane.setMinHeight(Region.USE_PREF_SIZE);
         pane.lookupButton(send).disableProperty().bind(start.valueProperty().isNull());
 
         if (dialog.showAndWait().orElse(ButtonType.CANCEL) != send) return Optional.empty();

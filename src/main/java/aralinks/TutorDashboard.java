@@ -393,7 +393,7 @@ final class TutorDashboard {
                 new Label("Level " + level + "                         " + levelProgress + "/100 to Level " + (level + 1)),
                 new ProgressBar(levelProgress / 100.0));
         goal.getStyleClass().add("goal-card");
-        VBox reviews = card(reviewCount + " reviews",
+        VBox reviews = card(plural(reviewCount, "review"),
                 new Label("Average ★ " + rating),
                 action("View", () -> show(2)));
 
@@ -531,7 +531,7 @@ final class TutorDashboard {
             card.getChildren().addAll(liveNow, action("Manage session", () -> manageClass(item)));
         }
         card.getChildren().add(new Label(model.formatMeeting(model.nextMeeting(today))));
-        card.getChildren().add(new Label(model.getParticipants().size() + " students enrolled"));
+        card.getChildren().add(new Label(plural(model.getParticipants().size(), "student") + " enrolled"));
 
         if (isFaceToFace(item.platform())) {
             String address = model.getAddress().isBlank() ? "Face-to-face · address not set" : model.getAddress();
@@ -883,10 +883,7 @@ final class TutorDashboard {
     private Button endClassButton(DemoStore.Listing listing) {
         TutoringClass model = listing.model();
         Button button = action("End class", () -> {
-            String students = plural(model.getParticipants().size(), "student");
-            if (Dialogs.confirm("End " + listing.title() + " for this group? All " + students
-                    + " will be removed so you can start fresh with new ones. "
-                    + "Past meetings and ratings stay in History, and these students can still rate the class.")) {
+            if (Dialogs.confirm(endClassMessage(listing))) {
                 store.endRun(listing);
                 manageClass(listing);
                 Notice.success(shell, "Class ended for this group. " + listing.title() + " is open for new students.");
@@ -896,6 +893,25 @@ final class TutorDashboard {
         boolean nothingToEnd = model.getParticipants().isEmpty() && model.getMeetings().isEmpty();
         button.setDisable(!model.isRunning() || model.isLive() || nothingToEnd);
         return button;
+    }
+
+    /** End class confirmation, worded for 0, 1 or several students. */
+    private static String endClassMessage(DemoStore.Listing listing) {
+        TutoringClass model = listing.model();
+        List<Learner> students = model.getParticipants();
+        String meetings = plural(model.getMeetingsDone(), "meeting");
+        String start = "End " + listing.title() + " for this group? ";
+        if (students.isEmpty()) {
+            return start + "No students are enrolled right now. This group's " + meetings
+                    + " will move to History, and the class stays open for new students.";
+        }
+        if (students.size() == 1) {
+            String name = students.get(0).getName();
+            return start + name + " will be removed so you can start fresh with new students. "
+                    + "Past meetings and ratings stay in History, and " + name + " can still rate the class.";
+        }
+        return start + "All " + students.size() + " students will be removed so you can start fresh with new ones. "
+                + "Past meetings and ratings stay in History, and these students can still rate the class.";
     }
 
     /** Right card: this group's meetings (newest first), then a line per past group. */
@@ -1030,7 +1046,7 @@ final class TutorDashboard {
 
         HBox chips = new HBox(8,
                 heroChip(model.getParticipants().size() + "/" + model.getMaxCapacity() + " students"),
-                heroChip(model.getTotalMeetingsDone() + " meetings held"),
+                heroChip(plural(model.getTotalMeetingsDone(), "meeting") + " held"),
                 heroChip(classRatingText(model)));
         if (model.getRunNumber() > 1) {
             chips.getChildren().add(heroChip("Group " + model.getRunNumber()));
@@ -1455,7 +1471,7 @@ final class TutorDashboard {
                 .filter(review -> review.getTutor() == tutor).count();
         double averageRating = reviewCount == 0 ? 0 : tutor.computeAverageRating(store.reviews);
         String summary = reviewCount == 0 ? "★ — · 0 reviews"
-                : String.format("★ %.1f · %d reviews", averageRating, reviewCount);
+                : String.format("★ %.1f · %s", averageRating, plural(reviewCount, "review"));
         if (list.getChildren().size() == 1)
             list.getChildren().add(empty("No meetings yet", "Open a class from My Classes and mark a meeting done."));
         // Ratings live in the same card, as their own section below the meetings.
