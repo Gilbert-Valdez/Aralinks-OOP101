@@ -27,3 +27,9 @@
 .mobile-header { -fx-padding: 10 16; -fx-background-color: white; -fx-border-color: transparent transparent #eee5e6 transparent; }
 .mobile-header .menu-button { -fx-background-color: #fff0f1; -fx-padding: 8 12; }
 .mobile-header .menu-button:hover { -fx-background-color: #ffe5e8; }
+
+/* Phone-sized windows (see Responsive.java) */
+.root:phone .label { -fx-wrap-text: true; }
+.root:phone .button { -fx-wrap-text: true; }
+.root:phone .admin-content { -fx-padding: 18 16; }
+.root:phone .admin-sidebar { -fx-padding: 12 16; }

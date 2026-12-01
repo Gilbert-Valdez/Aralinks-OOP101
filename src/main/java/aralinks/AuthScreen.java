@@ -81,7 +81,12 @@ final class AuthScreen {
             hero.setVisible(!narrow);
             hero.setManaged(!narrow);
             sparty.setFitWidth(wide ? 240 : 185);
+            boolean phone = Responsive.isPhone(width);
+            brand.setFitWidth(phone ? 110 : 145);
+            demo.setVisible(!phone);
+            demo.setManaged(!phone);
         });
+        Responsive.trackPhone(root);
         root.getStyleClass().add("auth-root");
         scene = new Scene(root, 1000, 700);
         scene.getStylesheets().add(getClass().getResource("/auth-screen.css").toExternalForm());
@@ -116,6 +121,7 @@ final class AuthScreen {
         ComboBox<String> role = choice("Learner", "Tutor", "Administrator");
         Label error = new Label();
         error.getStyleClass().add("auth-error");
+        error.setMinHeight(Region.USE_PREF_SIZE);
         Button submit = primary("LOG IN");
         submit.setDefaultButton(true);
         submit.setOnAction(event -> {
@@ -149,6 +155,13 @@ final class AuthScreen {
         demoAccounts.getItems().setAll(store.users);
         demoAccounts.setOnShowing(event -> demoAccounts.getItems().setAll(store.users));
         demoAccounts.setPromptText("Choose a demo account");
+        // The chosen account's SR code is already in the field above, so the name and role are enough here.
+        demoAccounts.setButtonCell(new ListCell<>() {
+            @Override protected void updateItem(User user, boolean empty) {
+                super.updateItem(user, empty);
+                setText(empty || user == null ? demoAccounts.getPromptText() : user.getName() + " · " + user.getRole());
+            }
+        });
         demoAccounts.setMaxWidth(Double.MAX_VALUE);
         demoAccounts.setOnAction(event -> {
             User user = demoAccounts.getValue();
@@ -176,8 +189,10 @@ final class AuthScreen {
         program.setPromptText("BS Computer Science");
         ComboBox<String> role = choice("Learner", "Tutor");
         ComboBox<String> year = choice("1", "2", "3", "4", "5");
+        role.setMinWidth(118); // beside a text field, so keep room for "Learner"
         Label error = new Label();
         error.getStyleClass().add("auth-error");
+        error.setMinHeight(Region.USE_PREF_SIZE);
         Button submit = primary("CREATE ACCOUNT");
         submit.setOnAction(event -> {
             String code = sr.getText().trim();

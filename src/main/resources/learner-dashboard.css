@@ -96,7 +96,7 @@
 .class-detail-scroll { -fx-background-color: white; -fx-background: white; -fx-padding: 0; }
 .class-detail-scroll > .viewport { -fx-background-color: #fffdfd; }
 .class-detail-hero-row { -fx-hgap: 16; -fx-vgap: 16; -fx-alignment: top-left; }
-.class-detail-hero { -fx-pref-width: 560; -fx-min-height: 250; -fx-pref-height: 280; -fx-background-radius: 20; }
+.class-detail-hero { -fx-min-height: 250; -fx-pref-height: 280; -fx-background-radius: 20; }
 .class-detail-shade { -fx-background-color: linear-gradient(to right, rgba(28,20,26,0.82), rgba(28,20,26,0.04)); }
 .class-detail-category { -fx-text-fill: #fff0c7; -fx-font-size: 11px; -fx-font-weight: bold; }
 .class-detail-title { -fx-text-fill: white; -fx-font-size: 27px; -fx-font-weight: bold; }
@@ -189,3 +189,10 @@
 /* Classes about a tutor-added subject have no photo */
 .plain-banner { -fx-background-color: linear-gradient(to bottom right, #d4303f, #f5424d 55%, #ff7d8a); }
 .avatar-custom { -fx-background-color: #a32732; }
+
+/* Phone-sized windows (see Responsive.java) */
+.root:phone .label { -fx-wrap-text: true; }
+.root:phone .button { -fx-wrap-text: true; }
+.root:phone .learner-content { -fx-padding: 18 16; }
+.root:phone .learner-sidebar { -fx-padding: 12 16; }
+.root:phone .learner-profile-hero { -fx-padding: 20; }

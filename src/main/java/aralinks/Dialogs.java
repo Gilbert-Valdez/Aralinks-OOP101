@@ -16,6 +16,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
+import javafx.stage.Window;
 
 import java.time.DayOfWeek;
 import java.time.LocalTime;
@@ -38,12 +39,16 @@ final class Dialogs {
         // so long messages show in full instead of being cut off with "...".
         Label text = new Label(message);
         text.setWrapText(true);
-        text.setPrefWidth(400);
-        text.setMaxWidth(400);
+        // Narrower in a phone-sized window, leaving room for the mascot and padding.
+        Window owner = Responsive.activeWindow();
+        double textWidth = Responsive.fitWidth(owner, 400, 145);
+        if (owner != null) alert.initOwner(owner);
+        text.setPrefWidth(textWidth);
+        text.setMaxWidth(textWidth);
         text.setMinHeight(Region.USE_PREF_SIZE);
         text.getStyleClass().add("dialog-message");
         // DialogPane measures content wider than it lays it out, so a bare label can end up one
-        // line short. The VBox keeps the label at its 400px width when measuring.
+        // line short. The VBox keeps the label at its own width when measuring.
         alert.getDialogPane().setContent(new VBox(text));
         alert.getDialogPane().setMinHeight(Region.USE_PREF_SIZE);
         alert.setResizable(true);
@@ -77,6 +82,8 @@ final class Dialogs {
         if (hours.isEmpty()) return Optional.empty();
         Dialog<ButtonType> dialog = new Dialog<>();
         dialog.setTitle("AraLinks");
+        Window owner = Responsive.activeWindow();
+        if (owner != null) dialog.initOwner(owner);
         var pane = dialog.getDialogPane();
         ButtonType send = new ButtonType("Send request", javafx.scene.control.ButtonBar.ButtonData.OK_DONE);
         pane.getButtonTypes().addAll(send, ButtonType.CANCEL);
@@ -137,7 +144,7 @@ final class Dialogs {
         message.setWrapText(true);
         HBox times = new HBox(10, field("Start", start), field("Length", length));
         VBox form = new VBox(12, title, hint, field("Day", day), times, cost, field("Message (optional)", message));
-        form.setPrefWidth(380);
+        form.setPrefWidth(Responsive.fitWidth(owner, 380, 60));
         pane.setContent(form);
         pane.setMinHeight(Region.USE_PREF_SIZE);
         pane.lookupButton(send).disableProperty().bind(start.valueProperty().isNull());
