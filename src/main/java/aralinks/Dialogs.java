@@ -42,7 +42,9 @@ final class Dialogs {
         text.setMaxWidth(400);
         text.setMinHeight(Region.USE_PREF_SIZE);
         text.getStyleClass().add("dialog-message");
-        alert.getDialogPane().setContent(text);
+        // DialogPane measures content wider than it lays it out, so a bare label can end up one
+        // line short. The VBox keeps the label at its 400px width when measuring.
+        alert.getDialogPane().setContent(new VBox(text));
         alert.getDialogPane().setMinHeight(Region.USE_PREF_SIZE);
         alert.setResizable(true);
         ImageView mascot = new ImageView(Dialogs.class.getResource("/mascot/sparty-worried.png").toExternalForm());

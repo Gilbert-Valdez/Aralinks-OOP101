@@ -32,7 +32,12 @@ public class Administrator extends User {
             else if (u instanceof Learner) learners++;
         }
         for (TutoringClass c : classes) if (c.getStatus() == ClassStatus.OPEN) open++;
-        return users.size() + " users · " + tutors + " tutors · " + learners + " learners · " + open + " open classes";
+        return plural(users.size(), "user") + " · " + plural(tutors, "tutor") + " · " + plural(learners, "learner")
+                + " · " + open + (open == 1 ? " open class" : " open classes");
+    }
+
+    private static String plural(int count, String word) {
+        return count + " " + word + (count == 1 ? "" : "s");
     }
 
     public String getAdminId() { return adminId; }
