@@ -185,3 +185,7 @@
 .empty-state { -fx-padding: 24; -fx-background-color: #fffafa; -fx-background-radius: 18; -fx-border-color: #f3e6e8; -fx-border-radius: 18; -fx-border-style: segments(6, 5); }
 .empty-state-title { -fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #352e32; }
 .empty-state-hint { -fx-font-size: 12px; -fx-text-fill: #82777b; -fx-text-alignment: center; }
+
+/* Classes about a tutor-added subject have no photo */
+.plain-banner { -fx-background-color: linear-gradient(to bottom right, #d4303f, #f5424d 55%, #ff7d8a); }
+.avatar-custom { -fx-background-color: #a32732; }

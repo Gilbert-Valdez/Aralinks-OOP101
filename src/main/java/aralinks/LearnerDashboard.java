@@ -457,13 +457,8 @@ final class LearnerDashboard {
         Label avatar = new Label(Avatars.initials(listing.tutor().getName()));
         avatar.getStyleClass().addAll("listing-avatar", "avatar-" + listing.bannerKey());
         StackPane bannerWrap = new StackPane();
-        ImageView bannerArt = new ImageView(loadBannerImage(listing.bannerKey(), 268, 135));
-        bannerArt.setPreserveRatio(false);
-        bannerArt.setFitWidth(268);
-        bannerArt.setFitHeight(135);
-        bannerArt.fitWidthProperty().bind(bannerWrap.widthProperty());
-        bannerArt.fitHeightProperty().bind(bannerWrap.heightProperty());
-        bannerWrap.getChildren().addAll(bannerArt, banner, avatar);
+        Node art = bannerArt(listing.bannerKey(), bannerWrap, 268, 135);
+        bannerWrap.getChildren().addAll(art, banner, avatar);
         bannerWrap.setMinHeight(135);
         bannerWrap.setPrefHeight(135);
         StackPane.setAlignment(avatar, Pos.BOTTOM_RIGHT);
@@ -536,7 +531,24 @@ final class LearnerDashboard {
         });
     }
 
+    /** A class's banner, sized to its wrapper: the subject's photo, or a plain gradient for tutor-added subjects. */
+    private static Node bannerArt(String bannerKey, StackPane wrap, double width, double height) {
+        Image photo = loadBannerImage(bannerKey, width, height);
+        if (photo == null) {
+            Region plain = new Region();
+            plain.getStyleClass().add("plain-banner");
+            return plain;
+        }
+        ImageView art = new ImageView(photo);
+        art.setPreserveRatio(false);
+        art.fitWidthProperty().bind(wrap.widthProperty());
+        art.fitHeightProperty().bind(wrap.heightProperty());
+        return art;
+    }
+
+    /** The photo for a built-in subject, or null for a tutor-added one. */
     private static Image loadBannerImage(String bannerKey, double width, double height) {
+        if (DemoStore.CUSTOM_BANNER.equals(bannerKey)) return null;
         String fileName = switch (bannerKey) {
             case "java-programming" -> "java-programming.png";
             case "data-structures" -> "data-structures.png";
@@ -561,13 +573,8 @@ final class LearnerDashboard {
         double averageRating = listing.tutor().computeAverageRating(store.reviews);
         String ratingSummary = reviewCount == 0 ? "No ratings yet"
                 : String.format("★ %.1f · %s", averageRating, plural(reviewCount, "review"));
-        ImageView art = new ImageView(loadBannerImage(listing.bannerKey(), 560, 280));
-        art.setPreserveRatio(false);
-        art.setFitWidth(560);
-        art.setFitHeight(280);
-        StackPane hero = new StackPane(art);
-        art.fitWidthProperty().bind(hero.widthProperty());
-        art.fitHeightProperty().bind(hero.heightProperty());
+        StackPane hero = new StackPane();
+        hero.getChildren().add(bannerArt(listing.bannerKey(), hero, 560, 280));
         hero.setMinSize(340, 250);
         hero.setPrefSize(560, 280);
         hero.setMaxWidth(Double.MAX_VALUE);

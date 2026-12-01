@@ -44,7 +44,7 @@ final class DemoStore {
         }
     }
 
-    /** Every subject a class can be about, with the banner picture it uses. One shared catalog for all screens. */
+    /** The built-in subjects, with the banner picture each uses. Tutors can add more per store (see addSubject). */
     static final Map<String, String> SUBJECT_BANNERS = new LinkedHashMap<>();
     static {
         SUBJECT_BANNERS.put("Java Programming", "java-programming");
@@ -55,6 +55,11 @@ final class DemoStore {
         SUBJECT_BANNERS.put("UI/UX Design", "ui-ux-design");
     }
 
+    /** Banner key of subjects a tutor added: no picture, the screens draw a plain gradient instead. */
+    static final String CUSTOM_BANNER = "custom";
+    private static final int MAX_SUBJECT_LENGTH = 40;
+
+    private final List<String> subjects = new ArrayList<>();
     final List<User> users = new ArrayList<>();
     /** One Course object per subject, so the same subject is always the same course. */
     private final Map<String, Course> courses = new HashMap<>();
@@ -78,10 +83,12 @@ final class DemoStore {
         sessions.clear();
         reviews.clear();
         courses.clear();
+        subjects.clear();
         seed();
     }
 
     private void seed() {
+        subjects.addAll(SUBJECT_BANNERS.keySet());
         users.add(admin);
         Tutor ben = tutor("Ben Reyes", "23-01234", 200, "Java tutor and third-year CS student.", "BS Computer Science", 3);
         Tutor gia = tutor("Gia Santos", "22-04567", 180, "Calculus and engineering peer tutor.", "BS Electrical Engineering", 4);
@@ -181,17 +188,46 @@ final class DemoStore {
     /** The shared course for a subject, created the first time it's used. */
     Course course(String subject) {
         return courses.computeIfAbsent(subject, name ->
-                new Course(name.toLowerCase().replaceAll("[^a-z0-9]+", "-"), name, "Academic", "Group"));
+                new Course(uniqueCourseId(name), name, "Academic", "Group"));
     }
 
-    static List<String> subjects() {
-        return List.copyOf(SUBJECT_BANNERS.keySet());
+    /** Courses match by ID, so names like "C++" and "C#" that simplify to the same ID get a number added. */
+    private String uniqueCourseId(String name) {
+        String base = name.toLowerCase().replaceAll("[^a-z0-9]+", "-");
+        String id = base;
+        int number = 2;
+        while (hasCourseId(id)) id = base + "-" + number++;
+        return id;
+    }
+
+    private boolean hasCourseId(String id) {
+        return courses.values().stream().anyMatch(course -> course.courseId().equals(id));
+    }
+
+    /** Every subject a class can be about: the built-in ones, then those tutors added. */
+    List<String> subjects() {
+        return List.copyOf(subjects);
+    }
+
+    /** Checks a typed subject name without adding it; an existing subject keeps its own spelling. */
+    String cleanSubject(String name) {
+        String cleaned = name == null ? "" : name.trim();
+        if (cleaned.isEmpty()) throw new IllegalArgumentException("Enter a name for the new subject.");
+        if (cleaned.length() > MAX_SUBJECT_LENGTH) {
+            throw new IllegalArgumentException("Subject names can be at most " + MAX_SUBJECT_LENGTH + " characters.");
+        }
+        return subjects.stream().filter(cleaned::equalsIgnoreCase).findFirst().orElse(cleaned);
+    }
+
+    /** Adds a subject (unless it's already there) and returns the spelling to use. */
+    String addSubject(String name) {
+        String subject = cleanSubject(name);
+        if (!subjects.contains(subject)) subjects.add(subject);
+        return subject;
     }
 
     static String bannerKey(String subject) {
-        String key = SUBJECT_BANNERS.get(subject);
-        if (key == null) throw new IllegalArgumentException("Unknown class subject: " + subject);
-        return key;
+        return SUBJECT_BANNERS.getOrDefault(subject, CUSTOM_BANNER);
     }
 
     User account(String srCode) {
