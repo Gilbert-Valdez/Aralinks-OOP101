@@ -1,10 +1,6 @@
 package aralinks;
 
-import java.awt.Desktop;
-import java.net.URI;
-import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -60,8 +56,6 @@ final class LearnerDashboard {
     private final Scene welcome;
     private final Learner learner;
     private final DemoStore store;
-    private final List<Tutor> tutors = new ArrayList<>();
-    private final List<Course> courses = new ArrayList<>();
     private final BorderPane shell = new BorderPane();
     private final FlowPane results = centeredGrid(new FlowPane(16, 16), 270);
     private final TextField query = new TextField();
@@ -80,29 +74,6 @@ final class LearnerDashboard {
         this.welcome = welcome;
         this.learner = learner;
         this.store = store;
-        addTutor("Ben Reyes", "BS Computer Science · Year 3", 200,
-                "Java programming", "I make Java click with live coding and short exercises.",
-                DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY);
-        addTutor("Gia Santos", "BS Electrical Engineering · Year 4", 180,
-                "Calculus I", "Calculus is easier when we work through examples together.",
-                DayOfWeek.TUESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY);
-        addTutor("Marco Dizon", "BS Architecture · Year 3", 150,
-                "Architectural drafting", "Bring your drawings and we will work through the details.",
-                DayOfWeek.WEDNESDAY, DayOfWeek.SATURDAY);
-    }
-
-    private void addTutor(String name, String program, double price, String subjectName, String bio, DayOfWeek... days) {
-        Tutor tutor = new Tutor(UUID.randomUUID().toString(), String.valueOf(tutors.size() + 1),
-                name, name.toLowerCase().replace(' ', '.') + "@example.com", "demo",
-                program, price, bio);
-        Course course = new Course(subjectName, subjectName, "Academic", "Private");
-        tutor.addCourse(course);
-        for (DayOfWeek day : days) {
-            try { tutor.addAvailability(day, LocalTime.of(9, 0), LocalTime.of(17, 0)); }
-            catch (Exception error) { throw new IllegalStateException(error); }
-        }
-        tutors.add(tutor);
-        courses.add(course);
     }
 
     /** Sidebar row with the learner's picture; refreshed after they change their photo. */
@@ -221,8 +192,15 @@ final class LearnerDashboard {
         HBox tabs = new HBox(8, classesTab, tutorsTab);
         tabs.setAlignment(Pos.CENTER_RIGHT);
         query.setPromptText("Search tutors by name");
-        subject.getItems().setAll("All courses", "Java programming", "Calculus I", "Architectural drafting");
-        if (subject.getValue() == null) subject.setValue("All courses");
+        // Only subjects some active tutor actually teaches, spelled exactly as the courses are.
+        List<String> taught = store.users.stream()
+                .filter(account -> account instanceof Tutor tutor && tutor.isActive())
+                .flatMap(account -> ((Tutor) account).getCourses().stream())
+                .map(Course::getName).distinct().sorted().toList();
+        String chosen = subject.getValue();
+        subject.getItems().setAll("All courses");
+        subject.getItems().addAll(taught);
+        subject.setValue(chosen != null && subject.getItems().contains(chosen) ? chosen : "All courses");
         wireTutorFilters();
         if (rateButton == null) rateButton = rateFilterButton();
         FlowPane filters = new FlowPane(12, 12, query, subject, rateButton);
@@ -348,23 +326,27 @@ final class LearnerDashboard {
         results.getChildren().clear();
         for (var account : store.users) {
             if (!(account instanceof Tutor tutor) || !tutor.isActive() || tutor.getCourses().isEmpty()) continue;
-            Course course = tutor.getCourses().get(0);
+            String wanted = subject.getValue();
+            boolean anyCourse = wanted == null || "All courses".equals(wanted);
+            // Match any course the tutor teaches, not just the first one.
+            Course course = anyCourse ? tutor.getCourses().get(0) : tutor.getCourses().stream()
+                    .filter(item -> item.getName().equals(wanted)).findFirst().orElse(null);
             String nameQuery = query.getText() == null ? "" : query.getText().trim().toLowerCase();
-            if (!tutor.getName().toLowerCase().contains(nameQuery)
-                    || tutor.getHourlyRate() > rate.getValue()
-                    || (!"All courses".equals(subject.getValue()) && !course.getName().equals(subject.getValue()))) continue;
+            if (course == null
+                    || !tutor.getName().toLowerCase().contains(nameQuery)
+                    || tutor.getHourlyRate() > rate.getValue()) continue;
             results.getChildren().add(tutorCard(tutor, course));
         }
         if (results.getChildren().isEmpty()) results.getChildren().add(new Label("No tutors match these filters."));
     }
 
     private Node tutorCard(Tutor tutor, Course course) {
-        String[] words = tutor.getName().split(" ");
-        Label avatar = new Label(("" + words[0].charAt(0) + words[1].charAt(0)).toUpperCase());
+        Label avatar = new Label(Avatars.initials(tutor.getName()));
         avatar.getStyleClass().add("tutor-avatar");
         Label name = new Label(tutor.getName());
         name.getStyleClass().add("tutor-name");
-        Label program = new Label(tutor.getUniversity());
+        Label program = new Label(tutor.getProgram().isBlank() ? tutor.getUniversity()
+                : tutor.getProgram() + " · Year " + tutor.getYearLevel());
         program.setWrapText(true);
         Label bio = new Label(tutor.getBio());
         bio.setWrapText(true);
@@ -472,9 +454,7 @@ final class LearnerDashboard {
         Label tutorName = new Label(listing.tutor().getName());
         VBox banner = new VBox(3, icon, title, course, tutorName);
         banner.getStyleClass().add("listing-banner");
-        String[] nameParts = listing.tutor().getName().split("\\s+");
-        Label avatar = new Label(("" + nameParts[0].charAt(0)
-                + nameParts[nameParts.length - 1].charAt(0)).toUpperCase());
+        Label avatar = new Label(Avatars.initials(listing.tutor().getName()));
         avatar.getStyleClass().addAll("listing-avatar", "avatar-" + listing.bannerKey());
         StackPane bannerWrap = new StackPane();
         ImageView bannerArt = new ImageView(loadBannerImage(listing.bannerKey(), 268, 135));
@@ -971,7 +951,19 @@ final class LearnerDashboard {
             videoCall.getStyleClass().add("join-call");
             Button chat = linkButton("Open chat ↗", session.getChatLink(), "No chat link yet");
             chat.getStyleClass().add("join-chat");
-            card.getChildren().add(new FlowPane(10, 10, videoCall, chat));
+            Button cancel = new Button("Cancel session");
+            cancel.setOnAction(event -> {
+                if (!Dialogs.confirm("Cancel your " + session.getCourse().getName() + " session with "
+                        + session.getTutor().getName() + "?")) return;
+                try {
+                    learner.cancelSession(session);
+                    showSessions();
+                    Notice.success(shell, "Session cancelled.");
+                } catch (RuntimeException error) {
+                    Notice.error(cancel, error);
+                }
+            });
+            card.getChildren().add(new FlowPane(10, 10, videoCall, chat, cancel));
         }
         card.getStyleClass().addAll("detail-card", "class-access-card");
         if (status == SessionStatus.COMPLETED) {
@@ -1078,8 +1070,8 @@ final class LearnerDashboard {
         Button button = new Button(missing && !missingText.isEmpty() && !text.startsWith("No ") ? missingText : text);
         button.setDisable(missing);
         button.setOnAction(event -> {
-            try { Desktop.getDesktop().browse(URI.create(link)); }
-            catch (Exception error) { Notice.error(button, new IllegalStateException("Could not open the link.", error)); }
+            try { App.openLink(link); }
+            catch (RuntimeException error) { Notice.error(button, error); }
         });
         return button;
     }
@@ -1310,7 +1302,7 @@ final class LearnerDashboard {
         int xp = (int) (joined * 10 + requests * 5);
         ProgressBar progress = new ProgressBar(Math.min(xp, 50) / 50.0);
         progress.setMaxWidth(Double.MAX_VALUE);
-        Label goalTitle = new Label("Daily goal");
+        Label goalTitle = new Label("XP goal");
         goalTitle.getStyleClass().add("aside-title");
         Label goalValue = new Label(Math.min(xp, 50) + "/50 XP");
         Region goalGap = new Region();

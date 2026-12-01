@@ -15,9 +15,6 @@ final class AuthScreen {
     private final Stage stage;
     private final TutorDashboard dashboard;
     private final DemoStore store;
-    private final Map<String, User> accounts = new HashMap<>();
-    private final Map<String, String> programs = new HashMap<>();
-    private final Map<String, String> years = new HashMap<>();
     private final BorderPane root = new BorderPane();
     private final StackPane formHost = new StackPane();
     private Scene scene;
@@ -26,13 +23,6 @@ final class AuthScreen {
         this.stage = stage;
         this.dashboard = dashboard;
         this.store = store;
-        store.users.forEach(user -> accounts.put(user.getSrCode(), user));
-        programs.put("23-01234", "BS Computer Science");
-        programs.put("22-04567", "BS Electrical Engineering");
-        programs.put("23-07890", "BS Architecture");
-        years.put("23-01234", "3");
-        years.put("22-04567", "4");
-        years.put("23-07890", "3");
         dashboard.setStore(store);
     }
 
@@ -139,8 +129,7 @@ final class AuthScreen {
                 return;
             }
             if (account instanceof Tutor tutor) {
-                dashboard.useTutor(tutor, programs.getOrDefault(sr.getText().trim(), "BS Computer Science"),
-                        years.getOrDefault(sr.getText().trim(), "2"));
+                dashboard.useTutor(tutor);
                 dashboard.open();
             } else if (account instanceof Learner learner) {
                 new LearnerDashboard(stage, scene, learner, store).open();
@@ -148,15 +137,22 @@ final class AuthScreen {
                 new AdminDashboard(stage, scene, store, admin).open();
             }
         });
-        ComboBox<String> demoAccounts = new ComboBox<>();
-        store.users.forEach(user -> demoAccounts.getItems().add(
-                user.getName() + " · " + user.getRole() + " · " + user.getSrCode()));
+        // Holds the accounts themselves (not list positions), and re-reads them each time it opens,
+        // so accounts added by Register or removed by Reset demo are always current.
+        ComboBox<User> demoAccounts = new ComboBox<>();
+        demoAccounts.setConverter(new javafx.util.StringConverter<>() {
+            @Override public String toString(User user) {
+                return user == null ? "" : user.getName() + " · " + user.getRole() + " · " + user.getSrCode();
+            }
+            @Override public User fromString(String text) { return null; }
+        });
+        demoAccounts.getItems().setAll(store.users);
+        demoAccounts.setOnShowing(event -> demoAccounts.getItems().setAll(store.users));
         demoAccounts.setPromptText("Choose a demo account");
         demoAccounts.setMaxWidth(Double.MAX_VALUE);
         demoAccounts.setOnAction(event -> {
-            int selected = demoAccounts.getSelectionModel().getSelectedIndex();
-            if (selected < 0) return;
-            User user = store.users.get(selected);
+            User user = demoAccounts.getValue();
+            if (user == null) return;
             sr.setText(user.getSrCode());
             password.setText("demo123");
             role.setValue(user.getRole());
@@ -202,12 +198,13 @@ final class AuthScreen {
                 account = new Learner(UUID.randomUUID().toString(), code, name.getText().trim(), email.getText().trim(),
                         password.getText(), "BatStateU", Integer.parseInt(year.getValue()), program.getText().trim());
             }
-            accounts.put(code, account);
-            store.users.add(account);
-            programs.put(code, program.getText().trim());
-            years.put(code, year.getValue());
             if (account instanceof Tutor tutor) {
-                dashboard.useTutor(tutor, program.getText().trim(), year.getValue());
+                tutor.setProgram(program.getText().trim());
+                tutor.setYearLevel(Integer.parseInt(year.getValue()));
+            }
+            store.users.add(account);
+            if (account instanceof Tutor tutor) {
+                dashboard.useTutor(tutor);
                 dashboard.open();
             } else {
                 new LearnerDashboard(stage, scene, (Learner) account, store).open();

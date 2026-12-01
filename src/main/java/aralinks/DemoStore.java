@@ -12,7 +12,12 @@ import aralinks.users.User;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import aralinks.exception.ClassFullException;
+
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.UUID;
 
@@ -39,7 +44,20 @@ final class DemoStore {
         }
     }
 
+    /** Every subject a class can be about, with the banner picture it uses. One shared catalog for all screens. */
+    static final Map<String, String> SUBJECT_BANNERS = new LinkedHashMap<>();
+    static {
+        SUBJECT_BANNERS.put("Java Programming", "java-programming");
+        SUBJECT_BANNERS.put("Data Structures", "data-structures");
+        SUBJECT_BANNERS.put("Calculus I", "calculus-one");
+        SUBJECT_BANNERS.put("Physics for Engineers", "physics");
+        SUBJECT_BANNERS.put("Architectural Drafting", "architectural-drafting");
+        SUBJECT_BANNERS.put("UI/UX Design", "ui-ux-design");
+    }
+
     final List<User> users = new ArrayList<>();
+    /** One Course object per subject, so the same subject is always the same course. */
+    private final Map<String, Course> courses = new HashMap<>();
     final List<Listing> listings = new ArrayList<>();
     final List<JoinRequest> joinRequests = new ArrayList<>();
     final List<Request> privateRequests = new ArrayList<>();
@@ -59,15 +77,16 @@ final class DemoStore {
         privateRequests.clear();
         sessions.clear();
         reviews.clear();
+        courses.clear();
         seed();
     }
 
     private void seed() {
         users.add(admin);
-        Tutor ben = tutor("Ben Reyes", "23-01234", 200, "Java tutor and third-year CS student.");
-        Tutor gia = tutor("Gia Santos", "22-04567", 180, "Calculus and engineering peer tutor.");
-        Tutor marco = tutor("Marco Dizon", "23-07890", 150, "Architecture student and design tutor.");
-        tutor("Princess Aifa Magracia", "25-00374", 150, "New tutor on AraLinks!");
+        Tutor ben = tutor("Ben Reyes", "23-01234", 200, "Java tutor and third-year CS student.", "BS Computer Science", 3);
+        Tutor gia = tutor("Gia Santos", "22-04567", 180, "Calculus and engineering peer tutor.", "BS Electrical Engineering", 4);
+        Tutor marco = tutor("Marco Dizon", "23-07890", 150, "Architecture student and design tutor.", "BS Architecture", 3);
+        tutor("Princess Aifa Magracia", "25-00374", 150, "New tutor on AraLinks!", "BS Computer Science", 2);
         Learner cara = learner("Cara Lim", "25-11111");
         learner("Dan Cruz", "24-22222");
         learner("Ella Mendoza", "25-33333");
@@ -85,7 +104,11 @@ final class DemoStore {
                 List.of(DayOfWeek.WEDNESDAY), LocalTime.of(10, 0), LocalTime.of(12, 0), "Google Meet", 6, 130, "architectural-drafting");
         listing("Figma in an Afternoon", "UI/UX Design", marco,
                 List.of(DayOfWeek.SATURDAY), LocalTime.of(13, 0), LocalTime.of(16, 0), "Discord", 8, 100, "ui-ux-design");
-        java.model.addLearner(cara);
+        try {
+            java.model.addLearner(cara);
+        } catch (ClassFullException error) {
+            throw new IllegalStateException(error);
+        }
         listings.forEach(DemoStore::addDemoLinks);
         logPastMeetings(java, 2);
     }
@@ -119,10 +142,12 @@ final class DemoStore {
         }
     }
 
-    private Tutor tutor(String name, String srCode, double rate, String bio) {
+    private Tutor tutor(String name, String srCode, double rate, String bio, String program, int year) {
         Tutor tutor = new Tutor(UUID.randomUUID().toString(), srCode, name,
                 name.toLowerCase().replace(' ', '.') + "@aralinks.edu",
                 "demo123", "BatStateU", rate, bio);
+        tutor.setProgram(program);
+        tutor.setYearLevel(year);
         users.add(tutor);
         try {
             tutor.addAvailability(DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(17, 0));
@@ -144,13 +169,29 @@ final class DemoStore {
 
     Listing listing(String title, String subject, Tutor tutor, List<DayOfWeek> days, LocalTime start, LocalTime end,
                     String platform, int capacity, double rate, String bannerKey) {
-        Course course = new Course(UUID.randomUUID().toString(), subject, "Academic", "Group");
+        Course course = course(subject);
         tutor.addCourse(course);
         TutoringClass model = new TutoringClass(UUID.randomUUID().toString(), tutor, course, capacity, rate);
         model.setSchedule(days, start, end);
         Listing listing = new Listing(title, course, tutor, platform, model, bannerKey);
         listings.add(listing);
         return listing;
+    }
+
+    /** The shared course for a subject, created the first time it's used. */
+    Course course(String subject) {
+        return courses.computeIfAbsent(subject, name ->
+                new Course(name.toLowerCase().replaceAll("[^a-z0-9]+", "-"), name, "Academic", "Group"));
+    }
+
+    static List<String> subjects() {
+        return List.copyOf(SUBJECT_BANNERS.keySet());
+    }
+
+    static String bannerKey(String subject) {
+        String key = SUBJECT_BANNERS.get(subject);
+        if (key == null) throw new IllegalArgumentException("Unknown class subject: " + subject);
+        return key;
     }
 
     User account(String srCode) {
@@ -174,7 +215,11 @@ final class DemoStore {
 
     void accept(JoinRequest request) {
         if (request.status != JoinStatus.PENDING) throw new IllegalStateException("Request already handled.");
-        request.listing.model.addLearner(request.learner);
+        try {
+            request.listing.model.addLearner(request.learner);
+        } catch (ClassFullException error) {
+            throw new IllegalStateException(error.getMessage(), error);
+        }
         request.status = JoinStatus.ACCEPTED;
     }
 

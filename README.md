@@ -51,7 +51,7 @@ Choose an account from the login screen to fill in its student code. The passwor
 
 <h2>‧₊˚ ┊ Requirements</h2>
 
-- JDK 25 or later
+- JDK 21 or later (the team develops on JDK 25)
 - Internet access on the first run so Maven can download dependencies
 - Windows PowerShell or Git Bash
 
