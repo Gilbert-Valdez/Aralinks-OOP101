@@ -13,7 +13,7 @@
 .auth-card .auth-primary { -fx-background-color: #f2464c; -fx-border-color: transparent; -fx-text-fill: white; -fx-font-weight: bold; }
 .auth-card .auth-link { -fx-background-color: transparent; -fx-border-color: transparent; -fx-text-fill: #b42d40; }
 .auth-card .auth-guest { -fx-background-color: #fff3f4; -fx-border-color: #ffd3d8; -fx-text-fill: #a52a3e; }
-.auth-card .auth-error { -fx-text-fill: #b42339; }
+.auth-card .auth-error { -fx-text-fill: #b42339; -fx-wrap-text: true; }
 .auth-new-window { -fx-background-color: white; -fx-background-radius: 14; -fx-border-color: #f3c9cc; -fx-border-radius: 14; -fx-padding: 5 12; -fx-text-fill: #c4232c; -fx-font-size: 12px; -fx-font-weight: bold; -fx-cursor: hand; }
 .auth-new-window:hover { -fx-background-color: #fff0f0; }
 
