@@ -46,7 +46,7 @@
 .avatar-java-programming, .avatar-data-structures { -fx-background-color: #ff9300; }
 .avatar-calculus-one, .avatar-physics { -fx-background-color: #c978f6; }
 .avatar-architectural-drafting, .avatar-ui-ux-design { -fx-background-color: #ff4b57; }
-.banner-icon { -fx-background-color: rgba(255,255,255,0.25); -fx-background-radius: 50; -fx-min-width: 30; -fx-min-height: 30; -fx-max-width: 30; -fx-max-height: 30; }
+.banner-icon { -fx-background-color: rgba(255,255,255,0.94); -fx-background-radius: 50; -fx-min-width: 30; -fx-min-height: 30; -fx-max-width: 30; -fx-max-height: 30; }
 .rating-label { -fx-text-fill: #e8a000; -fx-font-weight: bold; }
 .detail-card { -fx-pref-width: 350; -fx-spacing: 14; }
 .detail-card .label:first-child { -fx-font-size: 18px; -fx-font-weight: bold; }
@@ -97,7 +97,7 @@
 .class-detail-scroll > .viewport { -fx-background-color: #fffdfd; }
 .class-detail-hero-row { -fx-hgap: 16; -fx-vgap: 16; -fx-alignment: top-left; }
 .class-detail-hero { -fx-pref-width: 560; -fx-min-height: 250; -fx-pref-height: 280; -fx-background-radius: 20; }
-.class-detail-shade { -fx-background-color: linear-gradient(to right, rgba(28,20,26,0.82), rgba(28,20,26,0.04)); -fx-background-radius: 20; }
+.class-detail-shade { -fx-background-color: linear-gradient(to right, rgba(28,20,26,0.82), rgba(28,20,26,0.04)); }
 .class-detail-category { -fx-text-fill: #fff0c7; -fx-font-size: 11px; -fx-font-weight: bold; }
 .class-detail-title { -fx-text-fill: white; -fx-font-size: 27px; -fx-font-weight: bold; }
 .class-detail-tutor { -fx-text-fill: white; -fx-font-size: 15px; }

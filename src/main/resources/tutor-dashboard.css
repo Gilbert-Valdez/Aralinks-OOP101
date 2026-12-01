@@ -179,7 +179,7 @@
 
 /* Manage class: full-width hero banner */
 .class-hero { -fx-background-color: #3a2a33; -fx-background-radius: 20; }
-.class-hero-shade { -fx-background-color: linear-gradient(to right, rgba(28,20,26,0.85), rgba(28,20,26,0.35) 60%, rgba(28,20,26,0.05)); -fx-background-radius: 20; }
+.class-hero-shade { -fx-background-color: linear-gradient(to right, rgba(28,20,26,0.85), rgba(28,20,26,0.35) 60%, rgba(28,20,26,0.05)); }
 .class-hero-category { -fx-text-fill: #fff0c7; -fx-font-size: 11px; -fx-font-weight: bold; }
 .class-hero-title { -fx-text-fill: white; -fx-font-size: 30px; -fx-font-weight: 900; }
 .class-hero-meta { -fx-text-fill: white; -fx-font-size: 14px; }
@@ -193,7 +193,7 @@
 
 /* Class photo banners (History, Requests): text sits on a darkened photo */
 .history-banner, .class-group-header { -fx-background-color: #3a2a33; -fx-background-radius: 16; }
-.banner-shade { -fx-background-color: linear-gradient(to right, rgba(28,20,26,0.84), rgba(28,20,26,0.40) 65%, rgba(28,20,26,0.10)); -fx-background-radius: 16; }
+.banner-shade { -fx-background-color: linear-gradient(to right, rgba(28,20,26,0.84), rgba(28,20,26,0.40) 65%, rgba(28,20,26,0.10)); }
 .history-banner .history-subject, .class-group-header .history-subject { -fx-text-fill: #fff0c7; }
 .history-banner .history-title, .class-group-header .history-title { -fx-text-fill: white; -fx-font-size: 19px; -fx-font-weight: 900; }
 .history-banner .history-rating { -fx-text-fill: #ffd54a; }
