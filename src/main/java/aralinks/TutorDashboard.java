@@ -698,17 +698,28 @@ final class TutorDashboard {
             String state = model.isLive() ? "● LIVE" : model.isFull() ? "FULL" : "RUNNING";
             Label status = new Label(state + (held > 0 ? " · " + held + " DONE" : ""));
             status.getStyleClass().add("status-pill");
+            status.setMinWidth(Region.USE_PREF_SIZE);
             VBox nameAndStatus = new VBox(3, name, status);
-            nameAndStatus.setPrefWidth(200);
+            name.setWrapText(true);
+            name.setMinHeight(Region.USE_PREF_SIZE);
+            // The name column takes the spare space, and its title wraps when there is little of it.
+            nameAndStatus.setPrefWidth(145);
+            HBox.setHgrow(nameAndStatus, Priority.ALWAYS);
 
             Label schedule = new Label(listing.schedule().replace(" · ", "\n"));
-            schedule.setPrefWidth(95);
+            // Wide enough for "12:00 PM–12:00 PM"; wraps instead of cutting off when space is tight.
+            schedule.setPrefWidth(150);
+            schedule.setMinWidth(95);
+            schedule.setWrapText(true);
+            schedule.setMinHeight(Region.USE_PREF_SIZE);
             Label occupancy = new Label(model.getParticipants().size() + "/" + model.getMaxCapacity());
             occupancy.setPrefWidth(50);
+            occupancy.setMinWidth(Region.USE_PREF_SIZE);
             Button manage = action("Manage", () -> manageClass(listing));
+            manage.setMinWidth(Region.USE_PREF_SIZE);
 
             HBox row = new HBox(14, coverThumb(listing.bannerKey(), 120, 68),
-                    nameAndStatus, schedule, occupancy, hSpacer(), manage);
+                    nameAndStatus, schedule, occupancy, manage);
             row.setAlignment(Pos.CENTER_LEFT);
             row.getStyleClass().add("class-row");
             active.getChildren().add(row);
