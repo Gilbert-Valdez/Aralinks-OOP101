@@ -1,0 +1,19 @@
+01|fil-PH-BlessicaNeural|Si Kennard, may Java exam bukas.
+02|fil-PH-BlessicaNeural|Nag-post siya sa GC... seen, walang reply.
+03|fil-PH-BlessicaNeural|Ang hirap pala maghanap ng tutor na swak sa course, schedule, at budget mo.
+04|fil-PH-BlessicaNeural|Buti na lang, may AraLinks.
+05|en-PH-RosaNeural|Here, you see group classes run by fellow students.
+06|en-PH-RosaNeural|Pick a subject, check the schedule and rate, then request to join.
+07|en-PH-RosaNeural|Once the tutor approves, the class link unlocks, on Google Meet, Discord, or Zoom.
+08|en-PH-RosaNeural|Want one-on-one help? Request a private session, then rate your tutor after.
+09|en-PH-RosaNeural|Good at a subject? Become a tutor.
+10|en-PH-RosaNeural|Create a class, set the schedule, slots, and rate, then add your meeting link.
+11|en-PH-RosaNeural|You accept requests and record attendance.
+12|en-PH-RosaNeural|And the Admin keeps an eye on users and listings.
+13|en-PH-RosaNeural|Under the hood, it's all Java and OOP.
+14|en-PH-RosaNeural|Abstraction: User is an abstract class.
+15|en-PH-RosaNeural|Inheritance: Learner, Tutor, and Administrator all extend User.
+16|en-PH-RosaNeural|Encapsulation: data stays private and changes only through methods.
+17|en-PH-RosaNeural|Polymorphism: one getRole method, different answers for each role.
+18|en-PH-RosaNeural|Plus custom exceptions like ClassFullException, and ArrayLists for learners, requests, and reviews.
+19|en-PH-RosaNeural|AraLinks. Find a peer tutor. Share what you know.

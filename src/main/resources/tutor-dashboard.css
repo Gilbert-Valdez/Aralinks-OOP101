@@ -100,7 +100,13 @@
 .button:hover, .toggle-button:hover { -fx-background-color: #fff0f0; }
 .toggle-button:selected { -fx-background-color: #ffe8e5; -fx-border-color: #ffaaa4; }
 .primary { -fx-background-color: #f5424d; -fx-border-color: #f5424d; -fx-text-fill: white; -fx-min-height: 45; }
+.primary:hover { -fx-background-color: #e83c49; -fx-border-color: #e83c49; -fx-text-fill: white; -fx-effect: dropshadow(gaussian, rgba(201,42,57,0.32), 10, 0.15, 0, 3); }
+.primary:armed { -fx-background-color: #cf303f; -fx-border-color: #cf303f; -fx-text-fill: white; }
+.primary:focused { -fx-border-color: #b92b3a; -fx-text-fill: white; }
 .blue-action { -fx-background-color: #1daeed; -fx-border-color: #1daeed; -fx-text-fill: white; -fx-min-height: 38; }
+.blue-action:hover { -fx-background-color: #1597d4; -fx-border-color: #1597d4; -fx-text-fill: white; -fx-effect: dropshadow(gaussian, rgba(0,126,181,0.3), 10, 0.15, 0, 3); }
+.blue-action:armed { -fx-background-color: #087eb5; -fx-border-color: #087eb5; -fx-text-fill: white; }
+.blue-action:focused { -fx-border-color: #087eb5; -fx-text-fill: white; }
 .text-field, .combo-box, .spinner, .text-area { -fx-background-color: #f7f7f7; -fx-border-color: #e2e2e2; -fx-border-radius: 11; -fx-background-radius: 11; -fx-min-height: 40; }
 .class-form { -fx-spacing: 10; -fx-max-width: 335; }
 .class-summary { -fx-spacing: 14; -fx-pref-width: 480; }
