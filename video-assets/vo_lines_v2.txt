@@ -1,0 +1,23 @@
+01|en-US-AvaMultilingualNeural|Si Kennard, may Java exam bukas.
+02|en-US-AvaMultilingualNeural|Nag-post siya sa GC...
+03|en-US-AvaMultilingualNeural|Seen. Seen. Walang reply.
+04|en-US-AvaMultilingualNeural|Ang hirap maghanap ng tutor na swak sa course, schedule, at budget mo.
+05|en-US-AvaMultilingualNeural|Buti na lang, may AraLinks.
+06|en-US-AvaMultilingualNeural|Browse classes made by fellow students.
+07|en-US-AvaMultilingualNeural|Pick one. Request to join.
+08|en-US-AvaMultilingualNeural|The tutor approves... and you're in.
+09|en-US-AvaMultilingualNeural|Class link? Unlocked. Google Meet, Discord, or Zoom.
+10|en-US-AvaMultilingualNeural|Need one-on-one help? Book a private session.
+11|en-US-AvaMultilingualNeural|Then rate your tutor.
+12|en-US-AvaMultilingualNeural|Good at a subject? Be the tutor.
+13|en-US-AvaMultilingualNeural|Create a class. Set the schedule, the slots, the rate.
+14|en-US-AvaMultilingualNeural|Drop your meeting link.
+15|en-US-AvaMultilingualNeural|Accept requests. Track attendance.
+16|en-US-AvaMultilingualNeural|And the Admin? Keeps everything in check.
+17|en-US-AvaMultilingualNeural|Under the hood? Pure Java OOP.
+18|en-US-AvaMultilingualNeural|Abstraction. User is a blueprint for every account.
+19|en-US-AvaMultilingualNeural|Inheritance. Learner, Tutor, and Admin all build on that same User.
+20|en-US-AvaMultilingualNeural|Encapsulation. The data is locked inside. Only methods can change it.
+21|en-US-AvaMultilingualNeural|Polymorphism. Same question... a different answer for each user.
+22|en-US-AvaMultilingualNeural|Plus custom errors, like a full class, and ArrayLists to hold learners, requests, and reviews.
+23|en-US-AvaMultilingualNeural|AraLinks. Find a peer tutor. Share what you know.
