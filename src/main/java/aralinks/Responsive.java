@@ -13,8 +13,11 @@ import javafx.stage.Window;
 final class Responsive {
     /** Below this, rows stack and labels wrap (the stylesheets' ":phone" rules). */
     static final double PHONE = 640;
-    /** Below this, the sidebar collapses behind the Menu button. */
-    static final double COLLAPSED = 850;
+    /**
+     * Below this, the sidebar collapses behind the Menu button. Same as PHONE, so an ordinary window
+     * that isn't full screen keeps the sidebar on the left; only phone-sized windows get the Menu bar.
+     */
+    static final double COLLAPSED = PHONE;
     /** Below this, the learner pages hide their right-hand aside. */
     static final double ASIDE = 1200;
 

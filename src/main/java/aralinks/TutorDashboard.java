@@ -421,7 +421,7 @@ final class TutorDashboard {
     }
 
     /**
-     * Below 850px the sidebar collapses behind a Menu button. The aside is hidden whenever the main
+     * On phone-sized windows the sidebar collapses behind a Menu button. The aside is hidden whenever the main
      * column wouldn't fit beside it, and the create-class form stacks above the class list when
      * the two don't fit side by side.
      */
