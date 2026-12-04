@@ -25,7 +25,7 @@
     <a href="#-a-little-tour-with-sparty">Tour the app</a> ·
     <a href="#-get-started">Run it</a> ·
     <a href="#-the-oop-behind-aralinks">See the OOP</a> ·
-    <a href="docs/AraLinks_UML_Class_Diagram.pdf">View the UML</a>
+    <a href="#uml-class-diagram">View the UML</a>
   </p>
 
   <img src="docs/images/demo-learner-journey.gif" alt="A learner browsing classes, filtering by subject, opening Java Basics Bootcamp, and sending a join request" width="90%">
@@ -284,7 +284,13 @@ Every custom exception extends [`AralinksException`](src/main/java/aralinks/exce
 
 > Code snippets are trimmed excerpts from the source, not standalone programs.
 
-See the full [UML class diagram](docs/AraLinks_UML_Class_Diagram.pdf) for every class and relationship.
+### UML class diagram
+
+<p align="center">
+  <img src="docs/images/uml-class-diagram.png" alt="AraLinks UML class diagram: User with its Tutor, Learner and Administrator subclasses, Request, TutoringSession, TutoringClass, Review and their relationships, the status enums, and the AralinksException hierarchy, with a legend" width="100%">
+</p>
+
+The diagram shows each class's key attributes and methods, the relationships between classes (inheritance, association, aggregation, composition and dependency), the status enums, and the exception hierarchy. A legend explains the notation. Getters, setters and small helper methods are left out. A [PDF version](docs/AraLinks_UML_Class_Diagram.pdf) is also available for printing.
 
 ---
 
@@ -313,10 +319,10 @@ Aralinks-OOP101/
 │   └── *.css                    ← screen styles
 ├── src/test/java/aralinks/      ← JUnit 5 tests
 ├── docs/
-│   ├── images/                  ← README screenshots and demo GIF
+│   ├── images/                  ← README screenshots, demo GIF, and UML diagram
 │   ├── design/sparty-icons/     ← Sparty icon pack sources
 │   ├── intro-video/             ← intro video drafts, voice-over clips, and scripts
-│   └── AraLinks_UML_Class_Diagram.pdf
+│   └── AraLinks_UML_Class_Diagram.pdf  ← UML class diagram (printable)
 ├── pom.xml                      ← Maven build
 └── mvnw, mvnw.cmd               ← Maven wrapper (no Maven install needed)
 ```
