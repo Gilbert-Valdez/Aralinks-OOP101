@@ -334,7 +334,7 @@ Crafted for **OOP 101 (Object-Oriented Programming), Section CS-2102** at **Bata
 <table align="center">
   <tr>
     <td align="center" width="180"><a href="https://github.com/charlyz23"><img src="https://github.com/charlyz23.png" width="90" alt="Charlyz Gozo"><br><strong>Charlyz Gozo</strong></a><br><sub>@charlyz23</sub></td>
-    <td align="center" width="180"><a href="https://github.com/aifsified"><img src="https://github.com/aifsified.png" width="90" alt="Princess Aifa Magracia"><br><strong>Princess Aifa Magracia</strong></a><br><sub>@aifsified</sub></td>
+    <td align="center" width="180"><a href="https://github.com/aifaspamz"><img src="https://github.com/aifaspamz.png" width="90" alt="Princess Aifa Magracia"><br><strong>Princess Aifa Magracia</strong></a><br><sub>@aifaspamz</sub></td>
     <td align="center" width="180"><a href="https://github.com/Knab76"><img src="https://github.com/Knab76.png" width="90" alt="Kennard Alrey Deleña"><br><strong>Kennard Alrey Deleña</strong></a><br><sub>@Knab76</sub></td>
   </tr>
 </table>
