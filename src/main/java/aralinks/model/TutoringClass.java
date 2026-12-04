@@ -36,7 +36,7 @@ public class TutoringClass {
     private final String id;
     private final Tutor tutor;
     private final Course course;
-    private final int maxCapacity;
+    private int maxCapacity;
     private final double rate;
     private final List<Learner> participants = new ArrayList<>();
     private ClassStatus status = ClassStatus.OPEN;
@@ -98,6 +98,25 @@ public class TutoringClass {
 
     public boolean isFull() {
         return participants.size() >= maxCapacity;
+    }
+
+    /**
+     * Changes how many students the class takes. It can't go below the students already enrolled,
+     * and the class turns FULL or OPEN again to match.
+     */
+    public void setMaxCapacity(int seats) {
+        if (!isRunning()) {
+            throw new IllegalStateException("Class is closed");
+        }
+        if (seats < 1) {
+            throw new IllegalArgumentException("A class needs at least 1 seat.");
+        }
+        if (seats < participants.size()) {
+            throw new IllegalArgumentException(participants.size() + " students are enrolled, so the class needs at least "
+                    + participants.size() + " seats. Remove a student first to go lower.");
+        }
+        maxCapacity = seats;
+        status = isFull() ? ClassStatus.FULL : ClassStatus.OPEN;
     }
 
     public int getAvailableSlots() {
@@ -379,8 +398,41 @@ public class TutoringClass {
         liveSince = null;
     }
 
+    // ================================================================ Loading from the database
+
+    /** One meeting as saved in the database. */
+    public record SavedMeeting(LocalDate date, MeetingStatus status, List<Learner> attendees, String note) {}
+
+    /** One finished run as saved in the database. */
+    public record SavedRun(int number, List<Learner> members, LocalDate endedOn, List<SavedMeeting> meetings) {}
+
+    /**
+     * Puts back the history of a class loaded from the database: its meetings, past runs, status and live
+     * session. These already passed the rules when they first happened, so they aren't checked again.
+     * Call it after the roster is filled with addLearner().
+     */
+    public void restoreSaved(List<SavedMeeting> currentMeetings, List<SavedRun> runs, ClassStatus savedStatus,
+                             LocalDate savedLiveDate, LocalDateTime savedLiveSince) {
+        meetings.clear();
+        for (SavedMeeting meeting : currentMeetings) meetings.add(toMeeting(meeting));
+        pastRuns.clear();
+        for (SavedRun run : runs) {
+            pastRuns.add(new ClassRun(run.number(), run.members(),
+                    run.meetings().stream().map(TutoringClass::toMeeting).toList(), run.endedOn()));
+        }
+        status = savedStatus == ClassStatus.CANCELLED ? ClassStatus.CANCELLED
+                : isFull() ? ClassStatus.FULL : ClassStatus.OPEN;
+        liveDate = savedLiveDate;
+        liveSince = savedLiveDate == null ? null : savedLiveSince;
+    }
+
+    private static ClassMeeting toMeeting(SavedMeeting saved) {
+        return new ClassMeeting(saved.date(), saved.status(), saved.attendees(), saved.note());
+    }
+
     // ================================================================ Getters
 
+    public String getId() { return id; }
     public ClassStatus getStatus() { return status; }
     public Tutor getTutor() { return tutor; }
     public Course getCourse() { return course; }

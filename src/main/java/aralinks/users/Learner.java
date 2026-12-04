@@ -104,6 +104,12 @@ public class Learner extends User {
         if (!sessionHistory.contains(session)) sessionHistory.add(session);
     }
 
+    /** Puts back a request loaded from the database, without re-checking the tutor's hours. */
+    public void restoreRequest(Request request) {
+        if (request == null || request.getLearner() != this) throw new IllegalArgumentException("That isn't this learner's request.");
+        if (!requestsMade.contains(request)) requestsMade.add(request);
+    }
+
     public List<Request> getRequestsMade()           { return Collections.unmodifiableList(requestsMade); }
     public List<TutoringSession> getSessionHistory() { return Collections.unmodifiableList(sessionHistory); }
     public int getYearLevel()                        { return yearLevel; }

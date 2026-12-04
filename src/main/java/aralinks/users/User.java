@@ -42,6 +42,8 @@ public abstract class User {
     public abstract List<String> displayMenu();
 
     public String getUserId()     { return userId; }
+    /** Only for saving the account to the database; screens check passwords through login(). */
+    public String getPassword()   { return password; }
     public String getSrCode()     { return srCode; }
     public String getName()       { return name; }
     public String getEmail()      { return email; }

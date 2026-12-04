@@ -20,7 +20,7 @@ AraLinks is an in-memory tutoring platform demonstration. Learners, tutors, and 
 | **Tutor** | Create classes, respond to requests, manage participants, log each class meeting with attendance, cancel single meetings, end a run to start fresh with new students, delete classes, complete private sessions, and view tutor reviews. |
 | **Administrator** | Review users, listings, and records; activate or deactivate accounts and remove listings. |
 
-All data is temporary and resets when the demo is reset or the app is closed. This is a local simulation: it has no server, persistent database, real payments, or live video calls.
+Data is saved to a local SQLite file, `aralinks.db`, in the folder you run the app from, so accounts, classes, requests and reviews are still there after you close and reopen the app. The app saves changes automatically every second. To start over, log in as the admin and choose **Reset demo**, or delete `aralinks.db` while the app is closed. This is a local simulation: it has no server, real payments, or live video calls.
 
 <h2>‧₊˚ ┊ OOP Concepts Demonstrated</h2>
 

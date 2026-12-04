@@ -520,6 +520,36 @@ final class TutorDashboard {
         return card("Schedule", current, field("Days", days), times, save);
     }
 
+    /** "Edit class" card for changing how many seats the class has. */
+    private VBox seatsEditor(DemoStore.Listing listing, boolean locked) {
+        TutoringClass model = listing.model();
+        int enrolled = model.getParticipants().size();
+        int lowest = Math.max(2, enrolled);
+        int highest = Math.max(50, model.getMaxCapacity());
+        Spinner<Integer> seats = new Spinner<>(lowest, highest, Math.max(lowest, model.getMaxCapacity()));
+        seats.setMaxWidth(Double.MAX_VALUE);
+
+        Button save = action("Save seats", () -> {
+            model.setMaxCapacity(seats.getValue());
+            manageClass(listing);
+            Notice.success(shell, "Seats saved: " + enrolled + "/" + model.getMaxCapacity()
+                    + " filled. Students see the new number of slots.");
+        });
+        save.getStyleClass().add("blue-action");
+
+        Label current = new Label("Currently: " + enrolled + "/" + model.getMaxCapacity() + " seats filled");
+        current.setWrapText(true);
+        Label hint = new Label(enrolled > 2
+                ? "Can't go below the " + enrolled + " students already enrolled."
+                : "From 2 to 50 seats.");
+        hint.setWrapText(true);
+        if (locked) {
+            seats.setDisable(true);
+            save.setDisable(true);
+        }
+        return card("Seats", current, field("Max tutees", seats), hint, save);
+    }
+
     /** Aside card: the live class if there is one, otherwise the soonest upcoming meeting. */
     private VBox upNext() {
         VBox card = card("Up next");
@@ -1004,6 +1034,7 @@ final class TutorDashboard {
     private VBox editClassSection(DemoStore.Listing listing) {
         FlowPane editPanel = new FlowPane(18, 18,
                 scheduleEditor(listing, !listing.model().isRunning()),
+                seatsEditor(listing, !listing.model().isRunning()),
                 classroomInfoCard(listing),
                 deleteClassCard(listing));
         editPanel.getStyleClass().add("edit-class-panel");
@@ -1011,7 +1042,7 @@ final class TutorDashboard {
 
         Button toggle = new Button();
         toggle.getStyleClass().add("edit-class-toggle");
-        Label hint = new Label("Schedule, platform, links, or delete the class");
+        Label hint = new Label("Schedule, seats, platform, links, or delete the class");
         hint.getStyleClass().add("edit-class-hint");
         HBox bar = new HBox(12, toggle, hint);
         bar.setAlignment(Pos.CENTER_LEFT);

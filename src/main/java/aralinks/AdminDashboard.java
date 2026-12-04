@@ -49,7 +49,7 @@ final class AdminDashboard {
         Region spacer = new Region();
         VBox.setVgrow(spacer, Priority.ALWAYS);
         Button reset = navButton("Reset demo", "reset", () -> {
-            if (Dialogs.confirm("Reset all demo accounts and classes?")) {
+            if (Dialogs.confirm("Reset all accounts, classes and saved data back to the demo? This can't be undone.")) {
                 store.reset();
                 stage.setScene(welcome);
             }
@@ -129,7 +129,7 @@ final class AdminDashboard {
                 toggle = button(user.isActive() ? "Deactivate" : "Activate", () -> {
                     boolean deactivating = user.isActive();
                     String effect = user instanceof Tutor
-                            ? " They won't be able to log in, and their classes will be hidden from Browse."
+                            ? " They won't be able to log in, their classes will be hidden from Browse, and enrolled students will be locked out of their classes and sessions."
                             : " They won't be able to log in.";
                     if (deactivating && !Dialogs.confirm("Deactivate " + user.getName() + "?" + effect)) return;
                     admin.manageUser(user, !deactivating);

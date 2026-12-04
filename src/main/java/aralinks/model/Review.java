@@ -13,7 +13,7 @@ public class Review {
     private final Learner author;
     private final TutoringSession session;      // set for private-session reviews, otherwise null
     private final TutoringClass tutoringClass;  // set for class reviews, otherwise null
-    private final LocalDate dateSubmitted = LocalDate.now();
+    private LocalDate dateSubmitted = LocalDate.now();
 
     private int rating;
     private String comment;
@@ -62,6 +62,13 @@ public class Review {
         editedOn = LocalDate.now();
     }
 
+    /** Puts back the dates of a review loaded from the database. */
+    public void restoreDates(LocalDate submitted, LocalDate edited) {
+        if (submitted == null) throw new IllegalArgumentException("Date is required");
+        dateSubmitted = submitted;
+        editedOn = edited;
+    }
+
     private static void checkRating(int rating) throws InvalidRatingException {
         if (rating < 1 || rating > 5) {
             throw new InvalidRatingException(rating);
@@ -76,6 +83,8 @@ public class Review {
         return rating + "/5 - " + comment;
     }
 
+    public String getId() { return id; }
+    public LocalDate getEditedOn() { return editedOn; }
     public int getRating() { return rating; }
     public String getComment() { return comment; }
     public Tutor getTutor() { return tutor; }

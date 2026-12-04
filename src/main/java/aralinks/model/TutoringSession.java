@@ -51,6 +51,24 @@ public class TutoringSession {
         learner.addToHistory(this);
     }
 
+    /** Rebuilds a saved session from the database, keeping the rate it was booked at. */
+    public TutoringSession(String id, Tutor tutor, Learner learner, Course course,
+                           LocalDate date, LocalTime start, LocalTime end, double hourlyRate) {
+        if (id == null || id.isBlank() || tutor == null || learner == null || course == null
+                || date == null || start == null || end == null || !end.isAfter(start) || hourlyRate < 0) {
+            throw new IllegalArgumentException("Invalid saved session");
+        }
+        this.id = id;
+        this.tutor = tutor;
+        this.learner = learner;
+        this.course = course;
+        this.date = date;
+        this.start = start;
+        this.end = end;
+        this.hourlyRate = hourlyRate;
+        learner.addToHistory(this);
+    }
+
     public void setMeeting(String platform, String meetingLink, String chatLink) throws InvalidLinkException {
         if (platform == null || platform.isBlank()) {
             throw new IllegalArgumentException("Choose a platform");
@@ -123,6 +141,7 @@ public class TutoringSession {
                 + " · " + label;
     }
 
+    public String getId() { return id; }
     public boolean isLive() { return liveSince != null; }
     public LocalDateTime getLiveSince() { return liveSince; }
     public String getPlatform() { return platform; }

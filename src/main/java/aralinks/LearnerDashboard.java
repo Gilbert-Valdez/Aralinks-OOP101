@@ -484,7 +484,8 @@ final class LearnerDashboard {
         boolean enrolled = listing.model().getParticipants().contains(learner);
         boolean requested = store.joinRequests.stream().anyMatch(request -> request.learner == learner
                 && request.listing == listing && request.status == DemoStore.JoinStatus.PENDING);
-        Button open = new Button(enrolled ? "Enrolled ✓" : requested ? "Requested"
+        Button open = new Button(!listing.tutor().isActive() ? "Tutor deactivated"
+                : enrolled ? "Enrolled ✓" : requested ? "Requested"
                 : listing.model().isFull() ? "Full · View" : "View class");
         if (enrolled || requested) open.getStyleClass().add("card-status-button");
         open.setOnAction(event -> showClassDetails(listing));
@@ -568,7 +569,19 @@ final class LearnerDashboard {
         return new Image(resource.toExternalForm(), width, height, false, true);
     }
 
+    /**
+     * A deactivated tutor's classes and sessions are locked. Shows the learner why and returns true;
+     * returns false when the tutor is active.
+     */
+    private boolean tutorDeactivated(Tutor tutor) {
+        if (tutor.isActive()) return false;
+        Dialogs.notice(tutor.getName() + " has been deactivated by an AraLinks admin, so this class or session "
+                + "can't be accessed anymore.");
+        return true;
+    }
+
     private void showClassDetails(DemoStore.Listing listing) {
+        if (tutorDeactivated(listing.tutor())) return;
         Button back = new Button("← Back to " + lastPageName);
         Runnable returnTo = lastPage;
         back.setOnAction(event -> returnTo.run());
@@ -969,6 +982,21 @@ final class LearnerDashboard {
         Label where = new Label("◎  " + session.getPlatform() + " · ₱" + Math.round(session.computeCost()));
         where.getStyleClass().add("session-meta");
         VBox card = new VBox(8, stacking(heading), tutorName, schedule, where);
+        if (status == SessionStatus.SCHEDULED && !session.getTutor().isActive()) {
+            Button cancel = new Button("Cancel session");
+            cancel.setOnAction(event -> {
+                try {
+                    learner.cancelSession(session);
+                    showSessions();
+                    Notice.success(shell, "Session cancelled.");
+                } catch (RuntimeException error) {
+                    Notice.error(cancel, error);
+                }
+            });
+            VBox locked = lockedCard("Private session · " + session.getCourse().getName(), session.getTutor());
+            locked.getChildren().add(Responsive.buttons(new FlowPane(10, 10, cancel)));
+            return locked;
+        }
         if (status == SessionStatus.SCHEDULED) {
             Button videoCall = !live ? linkButton("Opens when the tutor starts the session", "", "")
                     : linkButton("Join video call ↗", session.getMeetingLink(), "No video call link yet");
@@ -1000,9 +1028,35 @@ final class LearnerDashboard {
         return card;
     }
 
+    /** Card for a class or session whose tutor was deactivated: no call, chat or details, only the reason. */
+    private VBox lockedCard(String name, Tutor tutor, Node... extra) {
+        Label title = new Label(name);
+        title.getStyleClass().add("session-title");
+        Label badge = new Label("TUTOR DEACTIVATED");
+        badge.getStyleClass().add("session-badge");
+        HBox heading = new HBox(10, title, badge);
+        heading.setAlignment(Pos.CENTER_LEFT);
+        Label tutorName = new Label("with " + tutor.getName());
+        tutorName.getStyleClass().add("session-meta");
+        Label reason = new Label("⚠  " + tutor.getName() + " has been deactivated, so this can't be accessed anymore.");
+        reason.setWrapText(true);
+        reason.getStyleClass().add("session-schedule");
+        Button why = new Button("Open");
+        why.getStyleClass().add("join-call");
+        why.setOnAction(event -> tutorDeactivated(tutor));
+        VBox card = new VBox(8, stacking(heading), tutorName, reason);
+        card.getChildren().addAll(extra);
+        card.getChildren().add(Responsive.buttons(new FlowPane(10, 10, why)));
+        card.getStyleClass().addAll("detail-card", "class-access-card");
+        return card;
+    }
+
     /** Sessions card for an enrolled class: schedule plus video-call and group-chat buttons. */
     private Node classAccessCard(DemoStore.Listing listing) {
         TutoringClass tutoringClass = listing.model();
+        if (!listing.tutor().isActive()) {
+            return lockedCard(listing.title(), listing.tutor(), attendanceLog(tutoringClass.getMeetings()));
+        }
         Label title = new Label(listing.title());
         title.getStyleClass().add("session-title");
         int held = tutoringClass.getMeetingsDone();

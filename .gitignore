@@ -1,3 +1,5 @@
 /target/
 *.class
 .DS_Store
+# Local SQLite database the app saves to
+aralinks.db

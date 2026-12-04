@@ -14,15 +14,17 @@ import javafx.util.Duration;
 final class WelcomeGateway {
     private final Stage stage;
     private final TutorDashboard dashboard;
+    private final DemoStore store;
     private Scene welcome;
 
-    WelcomeGateway(Stage stage, TutorDashboard dashboard) {
+    WelcomeGateway(Stage stage, TutorDashboard dashboard, DemoStore store) {
         this.stage = stage;
         this.dashboard = dashboard;
+        this.store = store;
     }
 
     void show() {
-        welcome = new AuthScreen(stage, dashboard, new DemoStore()).scene();
+        welcome = new AuthScreen(stage, dashboard, store).scene();
         dashboard.setWelcome(welcome);
         playIntro();
         stage.setWidth(900);

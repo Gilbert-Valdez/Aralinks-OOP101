@@ -138,6 +138,12 @@ public class Tutor extends User {
         session.cancel();
     }
 
+    /** Puts back a session loaded from the database, without re-checking the request it came from. */
+    public void restoreSession(TutoringSession session) {
+        if (session == null || session.getTutor() != this) throw new IllegalArgumentException("Session belongs to another tutor");
+        if (!sessions.contains(session)) sessions.add(session);
+    }
+
     /** Averages only this tutor's reviews out of the given list (0 if there are none). */
     public double computeAverageRating(List<Review> allReviews) {
         averageRating = allReviews.stream()

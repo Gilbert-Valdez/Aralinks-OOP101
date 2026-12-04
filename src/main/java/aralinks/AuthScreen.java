@@ -235,10 +235,7 @@ final class AuthScreen {
 
     private static int windowCount = 1;
 
-    /**
-     * Opens another login window that shares the same in-memory store, so two accounts
-     * (e.g. a learner and a tutor) can be signed in side by side.
-     */
+
     static void openWindow(DemoStore store, Stage owner) {
         Stage window = new Stage();
         window.getIcons().addAll(owner.getIcons());

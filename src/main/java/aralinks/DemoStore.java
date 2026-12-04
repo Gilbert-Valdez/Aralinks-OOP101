@@ -21,7 +21,7 @@ import java.util.Map;
 import java.util.List;
 import java.util.UUID;
 
-/** One in-memory data set shared by all three demo roles. */
+
 final class DemoStore {
     record Listing(String title, Course course, Tutor tutor,
                    String platform, TutoringClass model, String bannerKey) {
@@ -59,10 +59,10 @@ final class DemoStore {
     static final String CUSTOM_BANNER = "custom";
     private static final int MAX_SUBJECT_LENGTH = 40;
 
-    private final List<String> subjects = new ArrayList<>();
+    final List<String> subjects = new ArrayList<>();
     final List<User> users = new ArrayList<>();
     /** One Course object per subject, so the same subject is always the same course. */
-    private final Map<String, Course> courses = new HashMap<>();
+    final Map<String, Course> courses = new HashMap<>();
     final List<Listing> listings = new ArrayList<>();
     final List<JoinRequest> joinRequests = new ArrayList<>();
     final List<Request> privateRequests = new ArrayList<>();
@@ -75,7 +75,14 @@ final class DemoStore {
         seed();
     }
 
+    /** Puts the demo data back. The database saves the reset state on its next autosave. */
     void reset() {
+        clear();
+        seed();
+    }
+
+    /** Empties every list, ready for seeding or for loading saved data. */
+    void clear() {
         users.clear();
         listings.clear();
         joinRequests.clear();
@@ -84,7 +91,6 @@ final class DemoStore {
         reviews.clear();
         courses.clear();
         subjects.clear();
-        seed();
     }
 
     private void seed() {
@@ -120,7 +126,7 @@ final class DemoStore {
         logPastMeetings(java, 2);
     }
 
-    /** Gives a seeded class a short history: its most recent scheduled meetings before today are logged as done. */
+
     private static void logPastMeetings(Listing listing, int count) {
         TutoringClass model = listing.model;
         LocalDate today = LocalDate.now();
@@ -133,7 +139,7 @@ final class DemoStore {
         past.forEach(date -> model.completeMeeting(date, model.getParticipants(), ""));
     }
 
-    /** Sample video-call and group-chat links so enrolled learners can try the join buttons. */
+
     private static void addDemoLinks(Listing listing) {
         String code = listing.bannerKey();
         String call = switch (listing.platform()) {
@@ -259,7 +265,7 @@ final class DemoStore {
         request.status = JoinStatus.ACCEPTED;
     }
 
-    /** Tutor removes an enrolled learner; their accepted request is marked REMOVED so they can ask again. */
+
     void removeFromClass(Listing listing, Learner learner) {
         listing.model.removeLearner(learner);
         joinRequests.stream()
@@ -268,7 +274,7 @@ final class DemoStore {
                 .forEach(request -> request.status = JoinStatus.REMOVED);
     }
 
-    /** Ends the class's current run: students are released (their requests become FINISHED) and the roster resets. */
+ 
     void endRun(Listing listing) {
         listing.model.endRun(LocalDate.now());
         joinRequests.stream()
@@ -276,7 +282,6 @@ final class DemoStore {
                 .forEach(request -> request.status = JoinStatus.FINISHED);
     }
 
-    /** Permanently removes a class and its join requests. Reviews already given stay on the tutor's record. */
     void deleteListing(Listing listing) {
         listings.remove(listing);
         joinRequests.removeIf(request -> request.listing == listing);

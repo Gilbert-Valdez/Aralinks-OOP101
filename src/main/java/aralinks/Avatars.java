@@ -15,12 +15,12 @@ import java.io.File;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Round profile pictures: the user's uploaded photo, or their initials when there is none. */
+
 final class Avatars {
     private static final Map<String, Image> cache = new HashMap<>();
     private Avatars() {}
 
-    /** e.g. "Ben Reyes" → "BR", "Ben" → "BE". */
+
     static String initials(String name) {
         String[] parts = name.trim().split("\\s+");
         return parts.length > 1
@@ -28,10 +28,7 @@ final class Avatars {
                 : parts[0].substring(0, Math.min(2, parts[0].length())).toUpperCase();
     }
 
-    /**
-     * A circle of the given size. The initials label carries the page's own avatar style class,
-     * so it keeps the existing colours; the photo, if any, is laid over it and cropped to a circle.
-     */
+  
     static StackPane circle(User user, double size, String styleClass) {
         Label initials = new Label(initials(user.getName()));
         initials.getStyleClass().add(styleClass);
@@ -56,7 +53,7 @@ final class Avatars {
         return frame;
     }
 
-    /** Opens a file picker and saves the chosen picture on the account. Returns true if it changed. */
+
     static boolean choosePhoto(Window owner, User user) {
         FileChooser chooser = new FileChooser();
         chooser.setTitle("Choose a profile picture");

@@ -60,6 +60,7 @@ public class Request {
                 + TIME.format(start) + "–" + TIME.format(end);
     }
 
+    public String getId() { return id; }
     public boolean isPending() { return status == RequestStatus.PENDING; }
     public RequestStatus getStatus() { return status; }
     public Learner getLearner() { return learner; }

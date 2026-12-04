@@ -120,6 +120,30 @@ class TutoringFlowTest {
     }
 
     @Test
+    void tutorCanChangeSeats() throws Exception {
+        TutoringClass tutoringClass = new TutoringClass("C", tutor(250), new Course("CS105", "OOP", "CS", "Group"), 2, 150);
+        Learner cara = learner("L1", "1", "Cara");
+        Learner dan = learner("L2", "2", "Dan");
+        tutoringClass.addLearner(cara);
+        tutoringClass.addLearner(dan);
+        assertEquals(ClassStatus.FULL, tutoringClass.getStatus());
+
+        tutoringClass.setMaxCapacity(4);
+        assertEquals(ClassStatus.OPEN, tutoringClass.getStatus());
+        assertEquals(2, tutoringClass.getAvailableSlots());
+
+        assertThrows(IllegalArgumentException.class, () -> tutoringClass.setMaxCapacity(1));
+        assertThrows(IllegalArgumentException.class, () -> tutoringClass.setMaxCapacity(0));
+        assertEquals(4, tutoringClass.getMaxCapacity());
+
+        tutoringClass.setMaxCapacity(2);
+        assertEquals(ClassStatus.FULL, tutoringClass.getStatus());
+
+        tutoringClass.cancel();
+        assertThrows(IllegalStateException.class, () -> tutoringClass.setMaxCapacity(10));
+    }
+
+    @Test
     void tutorCanRescheduleOpenClass() {
         TutoringClass tutoringClass = new TutoringClass("C", tutor(250), new Course("CS104", "OOP", "CS", "Group"), 5, 150);
         tutoringClass.setSchedule(List.of(DayOfWeek.WEDNESDAY, DayOfWeek.MONDAY), LocalTime.of(15, 0), LocalTime.of(17, 0));

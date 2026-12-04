@@ -26,13 +26,27 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
-/** Confirmation pop-ups styled to match the AraLinks dashboards. */
+
 final class Dialogs {
     private Dialogs() {}
 
-    /** Shows a Yes/No confirmation and returns true when the user picks Yes. */
+
     static boolean confirm(String message) {
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION, "", ButtonType.OK, ButtonType.CANCEL);
+        Alert alert = styledAlert(Alert.AlertType.CONFIRMATION, message, ButtonType.OK, ButtonType.CANCEL);
+        var pane = alert.getDialogPane();
+        ((Button) pane.lookupButton(ButtonType.OK)).setText("Yes");
+        ((Button) pane.lookupButton(ButtonType.CANCEL)).setText("No");
+        return alert.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK;
+    }
+
+    /** A message with a single OK button, styled like confirm(). */
+    static void notice(String message) {
+        Alert alert = styledAlert(Alert.AlertType.INFORMATION, message, ButtonType.OK);
+        alert.showAndWait();
+    }
+
+    private static Alert styledAlert(Alert.AlertType type, String message, ButtonType... buttons) {
+        Alert alert = new Alert(type, "", buttons);
         alert.setTitle("AraLinks");
         alert.setHeaderText(null);
         // A wrapping label in place of the built-in text, and a pane that grows to fit it,
@@ -60,23 +74,18 @@ final class Dialogs {
         var pane = alert.getDialogPane();
         pane.getStylesheets().add(Dialogs.class.getResource("/dialog.css").toExternalForm());
         pane.getStyleClass().add("aralinks-dialog");
-        ((Button) pane.lookupButton(ButtonType.OK)).setText("Yes");
-        ((Button) pane.lookupButton(ButtonType.CANCEL)).setText("No");
         ((Stage) pane.getScene().getWindow()).getIcons()
                 .add(new Image(Dialogs.class.getResource("/logo/aralinks-app-icon.png").toExternalForm()));
 
-        return alert.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK;
+        return alert;
     }
 
-    /** What a learner picked when asking a tutor for a one-to-one session. */
+
     record SessionChoice(DayOfWeek day, LocalTime start, LocalTime end, String message) {}
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH);
 
-    /**
-     * Lets a learner choose a day, start time and length inside the tutor's available hours.
-     * Returns empty if they cancel or the tutor has no hours set.
-     */
+
     static Optional<SessionChoice> requestSession(Tutor tutor, String subject) {
         List<Availability> hours = tutor.getAvailableSchedules();
         if (hours.isEmpty()) return Optional.empty();
@@ -131,10 +140,7 @@ final class Dialogs {
         Runnable refreshCost = () -> cost.setText(length.getValue() == null ? ""
                 : "Estimated cost: ₱" + Math.round(tutor.getHourlyRate() * length.getValue() / 60.0));
         day.valueProperty().addListener((o, a, b) -> refreshTimes.run());
-        length.valueProperty().addListener((observable, oldValue, newValue) -> {
-            refreshTimes.run();
-            refreshCost.run();
-        });
+        length.valueProperty().addListener((o, a, b) -> { refreshTimes.run(); refreshCost.run(); });
         day.setValue(hours.get(0));
         refreshCost.run();
 
