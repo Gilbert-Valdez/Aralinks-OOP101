@@ -1,0 +1,24 @@
+.gateway {
+    -fx-background-color: linear-gradient(to bottom, #fff1f1, #ffffff 70%);
+    -fx-font-family: "Nunito";
+}
+.gateway-heading {
+    -fx-font-size: 30px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #322b34;
+}
+.gateway-subtitle { -fx-font-size: 16px; -fx-text-fill: #6b5d64; }
+.gateway .button {
+    -fx-padding: 12 20;
+    -fx-background-radius: 12;
+    -fx-cursor: hand;
+    -fx-font-size: 15px;
+}
+.gateway-primary { -fx-background-color: #e83d50; -fx-text-fill: white; -fx-font-weight: bold; }
+.gateway-secondary { -fx-background-color: white; -fx-text-fill: #a52a3e; -fx-border-color: #dfbac1; -fx-border-radius: 12; }
+.gateway-form { -fx-padding: 32; -fx-background-color: white; -fx-background-radius: 18; -fx-border-color: #f0dfe2; -fx-border-radius: 18; }
+.gateway-form .text-field, .gateway-form .password-field { -fx-padding: 12; -fx-background-color: #f8f5f5; -fx-background-radius: 9; }
+.gateway-error { -fx-text-fill: #ae253a; }
+.intro-screen { -fx-background-color: linear-gradient(to bottom, #fff0f1, white); }
+.intro-caption { -fx-font-size: 27px; -fx-font-weight: bold; -fx-text-fill: #a52a3e; }
+.intro-skip { -fx-background-color: white; -fx-text-fill: #8a5961; }

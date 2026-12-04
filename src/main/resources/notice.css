@@ -1,0 +1,7 @@
+.app-notice { -fx-background-color: white; -fx-background-radius: 14; -fx-border-radius: 14; -fx-border-color: #e5e5e5; -fx-effect: dropshadow(gaussian, #00000024, 18, 0.2, 0, 5); -fx-min-width: 330; -fx-max-width: 330; -fx-font-family: "Nunito"; }
+.notice-warning { -fx-border-color: #ffd08a; }
+.notice-success { -fx-border-color: #a8dfbb; }
+.notice-icon { -fx-background-color: #fff0d8; -fx-background-radius: 20; -fx-text-fill: #d37b00; -fx-font-weight: bold; -fx-min-width: 26; -fx-min-height: 26; -fx-alignment: center; }
+.notice-success .notice-icon { -fx-background-color: #e0f7e6; -fx-text-fill: #218646; }
+.notice-heading { -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #2d3138; }
+.app-notice .label { -fx-font-size: 12px; -fx-text-fill: #4c535d; }

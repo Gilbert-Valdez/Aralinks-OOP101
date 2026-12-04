@@ -1,0 +1,14 @@
+{
+  "java.configuration.updateBuildConfiguration": "automatic",
+  "java.import.maven.enabled": true,
+  "java.autobuild.enabled": true,
+  "java.jdt.ls.java.home": "C:\\Program Files\\Java\\jdk-26.0.2.1",
+  "maven.executable.path": "C:\\Users\\Hawei\\OneDrive\\Pictures\\Documents\\Aralinks\\mvnw.cmd",
+  "maven.terminal.useJavaHome": true,
+  "java.project.referencedLibraries": [
+    "C:\\Users\\Hawei\\.m2\\repository\\org\\openjfx\\javafx-base\\21.0.5\\javafx-base-21.0.5-win.jar",
+    "C:\\Users\\Hawei\\.m2\\repository\\org\\openjfx\\javafx-controls\\21.0.5\\javafx-controls-21.0.5-win.jar",
+    "C:\\Users\\Hawei\\.m2\\repository\\org\\openjfx\\javafx-fxml\\21.0.5\\javafx-fxml-21.0.5-win.jar",
+    "C:\\Users\\Hawei\\.m2\\repository\\org\\openjfx\\javafx-graphics\\21.0.5\\javafx-graphics-21.0.5-win.jar"
+  ]
+}
