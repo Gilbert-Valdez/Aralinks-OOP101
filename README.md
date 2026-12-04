@@ -25,7 +25,7 @@
     <a href="#-a-little-tour-with-sparty">Tour the app</a> ·
     <a href="#-get-started">Run it</a> ·
     <a href="#-the-oop-behind-aralinks">See the OOP</a> ·
-    <a href="AraLinks_UML_Class_Diagram.pdf">View the UML</a>
+    <a href="docs/AraLinks_UML_Class_Diagram.pdf">View the UML</a>
   </p>
 
   <img src="docs/images/demo-learner-journey.gif" alt="A learner browsing classes, filtering by subject, opening Java Basics Bootcamp, and sending a join request" width="90%">
@@ -284,7 +284,7 @@ Every custom exception extends [`AralinksException`](src/main/java/aralinks/exce
 
 > Code snippets are trimmed excerpts from the source, not standalone programs.
 
-See the full [UML class diagram](AraLinks_UML_Class_Diagram.pdf) for every class and relationship.
+See the full [UML class diagram](docs/AraLinks_UML_Class_Diagram.pdf) for every class and relationship.
 
 ---
 
@@ -311,8 +311,13 @@ Aralinks-OOP101/
 │   ├── fonts/                   ← Nunito (SIL Open Font License)
 │   └── *.css                    ← screen styles
 ├── src/test/java/aralinks/      ← JUnit 5 tests
-├── docs/images/                 ← README screenshots and demo GIF
-└── AraLinks_UML_Class_Diagram.pdf
+├── docs/
+│   ├── images/                  ← README screenshots and demo GIF
+│   ├── design/sparty-icons/     ← Sparty icon pack sources
+│   ├── intro-video/             ← intro video drafts, voice-over clips, and scripts
+│   └── AraLinks_UML_Class_Diagram.pdf
+├── pom.xml                      ← Maven build
+└── mvnw, mvnw.cmd               ← Maven wrapper (no Maven install needed)
 ```
 
 ## 🛠️ ┊ Built with
